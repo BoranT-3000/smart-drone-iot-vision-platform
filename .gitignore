@@ -1,0 +1,65 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environment
+.venv/
+
+# Runtime files
+web_app/flask_session/
+web_app/camera_fast.log
+web_app/camera_fast_pid.json
+web_app/camera_fast_state.json
+
+# Local secrets/config
+web_app/state/app_state.json
+
+# Runtime/session
+flask_session/
+web_app/flask_session/
+
+# Secret env file
+/drone
+
+# Logs
+*.log
+
+# OS / editor
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local JSON files that should not be committed
+web_app/state/*.json
+web_app/**/*.local.json
+web_app/**/*.secret.json
+
+# all json config files that are not explicitly ignored above
+*.json
+
+
+# optional model/cache dirs
+models/
+**/models/
+simple_terminal/models
+web_app/models
+web_app/faiss_db
+simple_terminal/database
+
+
+# model files
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.bin
+*.hf
+
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.sqlite-journal

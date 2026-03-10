@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>YOLO Dashboard</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: white;
+            font-family: 'Verdana', sans-serif;
+            text-align: center;
+            padding-top: 50px;
+        }
+        .container {
+            width: 400px;
+            margin: 0 auto;
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.1);
+            border: 1px solid #333;
+        }
+        h1 { color: #00ffcc; margin-bottom: 30px; }
+        
+        .fps-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 5px solid #00ffcc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            font-weight: bold;
+            margin: 0 auto 20px auto;
+            color: white;
+            text-shadow: 0 0 10px #00ffcc;
+        }
+        
+        .status { margin-bottom: 20px; font-weight: bold; color: #777; }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+        .btn-start { background: #009944; color: white; }
+        .btn-start:hover { background: #00cc55; }
+        
+        .btn-stop { background: #cc0033; color: white; display: none; }
+        .btn-stop:hover { background: #ff0044; }
+
+        .list-box {
+            margin-top: 20px;
+            text-align: left;
+            background: #252525;
+            padding: 15px;
+            border-radius: 10px;
+            min-height: 100px;
+        }
+        ul { padding-left: 20px; margin: 0; }
+        li { color: #ddd; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>YOLO KONTROL</h1>
+        
+        <div class="fps-circle" id="fpsDisplay">0</div>
+        <div class="status" id="statusText">SİSTEM KAPALI</div>
+
+        <button id="startBtn" class="btn-start" onclick="send('start')">BAŞLAT</button>
+        <button id="stopBtn" class="btn-stop" onclick="send('stop')">DURDUR</button>
+
+        <div class="list-box">
+            <h4 style="margin-top:0; color:#aaa;">Görülen Nesneler:</h4>
+            <ul id="objList"></ul>
+        </div>
+    </div>
+
+    <script>
+        const fpsEl = document.getElementById('fpsDisplay');
+        const statusEl = document.getElementById('statusText');
+        const listEl = document.getElementById('objList');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+
+        function send(cmd) {
+            fetch('/control', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({command: cmd})
+            });
+        }
+
+        // Verileri Güncelle (500ms)
+        setInterval(() => {
+            fetch('/data')
+                .then(r => r.json())
+                .then(data => {
+                    fpsEl.innerText = data.fps;
+                    statusEl.innerText = data.status;
+
+                    // Buton Yönetimi
+                    if (data.is_running) {
+                        startBtn.style.display = 'none';
+                        stopBtn.style.display = 'block';
+                        statusEl.style.color = '#00ffcc';
+                        fpsEl.style.borderColor = '#00ffcc';
+                    } else {
+                        startBtn.style.display = 'block';
+                        stopBtn.style.display = 'none';
+                        statusEl.style.color = '#777';
+                        fpsEl.style.borderColor = '#444';
+                    }
+
+                    // Liste Yönetimi
+                    listEl.innerHTML = '';
+                    if (data.detections.length > 0) {
+                        data.detections.forEach(item => {
+                            let li = document.createElement('li');
+                            li.innerText = item;
+                            listEl.appendChild(li);
+                        });
+                    } else {
+                        if (data.is_running) 
+                            listEl.innerHTML = '<span style="color:#555">Nesne aranıyor...</span>';
+                    }
+                });
+        }, 500);
+    </script>
+</body>
+</html>

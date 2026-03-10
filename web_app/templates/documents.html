@@ -1,0 +1,723 @@
+{% extends "base.html" %}
+
+{% block title %}Bilgi Bankası - Smart IoT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<style>
+    :root {
+        --primary-color: #8b0000;
+        --primary-hover: #a00000;
+        --bg-color: #f3f4f6;
+        --card-bg: #ffffff;
+        --text-main: #1f2937;
+        --text-sub: #6b7280;
+        --border-color: #e5e7eb;
+    }
+
+    body {
+        background-color: var(--bg-color);
+        color: var(--text-main);
+    }
+
+    /* Page Header */
+    .page-header {
+        margin-bottom: 30px;
+    }
+    .page-header h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #111;
+        margin-bottom: 5px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .subtitle {
+        color: var(--text-sub);
+        font-size: 0.95rem;
+    }
+
+    /* Layout */
+    .content-grid {
+        display: grid;
+        grid-template-columns: 1fr 350px;
+        gap: 25px;
+    }
+
+    /* Search Section */
+    .search-container {
+        background: white;
+        padding: 25px;
+        border-radius: 16px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        margin-bottom: 25px;
+        border: 1px solid var(--border-color);
+    }
+
+    .search-box-wrapper {
+        position: relative;
+        margin-bottom: 15px;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 16px 50px 16px 20px;
+        font-size: 1.1em;
+        border: 2px solid var(--border-color);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        outline: none;
+    }
+
+    .search-input:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 4px rgba(139, 0, 0, 0.1);
+    }
+
+    .search-btn-icon {
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--text-sub);
+        cursor: pointer;
+        font-size: 1.2em;
+    }
+
+    .search-options {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .mode-toggle {
+        display: inline-flex;
+        background: #f3f4f6;
+        padding: 4px;
+        border-radius: 8px;
+    }
+
+    .mode-btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text-sub);
+        font-weight: 600;
+        font-size: 0.9em;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .mode-btn.active {
+        background: white;
+        color: var(--primary-color);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .search-stats {
+        margin-top: 15px;
+        padding: 10px 15px;
+        background: #f0fdf4;
+        border-radius: 8px;
+        color: #166534;
+        font-size: 0.9em;
+        display: none;
+        animation: fadeIn 0.3s;
+    }
+
+    /* Document Grid */
+    .docs-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 15px;
+    }
+
+    .doc-card {
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 20px;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .doc-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        border-color: #d1d5db;
+    }
+
+    .doc-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5em;
+        margin-bottom: 15px;
+    }
+
+    .icon-pdf { background: #fee2e2; color: #dc2626; }
+    .icon-txt { background: #f3f4f6; color: #4b5563; }
+    .icon-md { background: #e0f2fe; color: #0284c7; }
+    .icon-json { background: #dcfce7; color: #16a34a; }
+
+    .doc-title {
+        font-weight: 700;
+        color: var(--text-main);
+        font-size: 1.05em;
+        margin-bottom: 5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .doc-meta {
+        font-size: 0.8em;
+        color: var(--text-sub);
+        margin-bottom: 15px;
+        display: flex;
+        gap: 10px;
+    }
+
+    .doc-snippet {
+        font-size: 0.85em;
+        color: #4b5563;
+        line-height: 1.5;
+        background: #f9fafb;
+        padding: 10px;
+        border-radius: 6px;
+        margin-bottom: 15px;
+        flex-grow: 1;
+        overflow: hidden;
+        display: -webkit-box;
+        --webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+    }
+
+    .doc-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: auto;
+    }
+
+    .btn-action {
+        flex: 1;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        font-size: 0.85em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+    }
+
+    .btn-copy { background: #eff6ff; color: #1d4ed8; }
+    .btn-copy:hover { background: #dbeafe; }
+
+    .btn-delete { background: #fef2f2; color: #b91c1c; }
+    .btn-delete:hover { background: #fee2e2; }
+
+    /* Right Sidebar */
+    .sidebar-panel {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid var(--border-color);
+        height: fit-content;
+    }
+
+    .panel-header {
+        font-size: 1.1em;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 25px;
+    }
+
+    .stat-box {
+        background: #f8fafc;
+        border: 1px solid var(--border-color);
+        padding: 12px;
+        border-radius: 8px;
+        text-align: center;
+    }
+
+    .stat-val { font-size: 1.4em; font-weight: 800; color: var(--primary-color); }
+    .stat-lbl { font-size: 0.75em; color: var(--text-sub); text-transform: uppercase; margin-top: 2px; }
+
+    /* Upload Area */
+    .upload-area {
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 30px 15px;
+        text-align: center;
+        background: #f8fafc;
+        cursor: pointer;
+        transition: all 0.3s;
+        margin-bottom: 20px;
+    }
+
+    .upload-area:hover {
+        border-color: var(--primary-color);
+        background: #fff;
+    }
+
+    .upload-area.dragover {
+        border-color: #10b981;
+        background: #ecfdf5;
+    }
+
+    .input-label {
+        display: block;
+        font-size: 0.9em;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+
+    .text-input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+
+    /* Search Result specific styles */
+    .highlight {
+        background: #fef08a;
+        padding: 0 2px;
+        border-radius: 2px;
+        color: #854d0e;
+        font-weight: 600;
+    }
+
+    .relevance-tag {
+        display: inline-block;
+        font-size: 0.75em;
+        background: #dcfce7;
+        color: #166534;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-weight: 700;
+        margin-left: 8px;
+    }
+
+    @media (max-width: 1024px) {
+        .content-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-book-reader" style="color: var(--primary-color);"></i> Bilgi Bankası</h1>
+    <p class="subtitle">AI asistanı için döküman yönetimi ve akıllı arama merkezi.</p>
+</div>
+
+<div class="content-grid">
+    <!-- LEFT COLUMN: Search & Documents -->
+    <div class="main-content">
+        <!-- Search Section -->
+        <div class="search-container">
+            <div class="search-box-wrapper">
+                <input type="text" class="search-input" id="search-input" placeholder="Dökümanlarda ara... (örn: 'Sulama teknikleri')" onkeypress="if(event.key==='Enter') searchDocuments()">
+                <button class="search-btn-icon" onclick="searchDocuments()">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            
+            <div class="search-options">
+                <div class="mode-toggle">
+                    <button class="mode-btn active" id="btn-rag" onclick="setSearchMode('rag')">
+                        <i class="fas fa-brain"></i> AI Anlamsal
+                    </button>
+                    <button class="mode-btn" id="btn-text" onclick="setSearchMode('text')">
+                        <i class="fas fa-font"></i> Metin Bazlı
+                    </button>
+                </div>
+                <button onclick="clearSearch()" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 0.9em; margin-left: auto; display: none;" id="btn-clear">
+                    <i class="fas fa-times"></i> Temizle
+                </button>
+            </div>
+            
+            <div class="search-stats" id="search-stats"></div>
+        </div>
+
+        <!-- Results / Documents List -->
+        <div id="documents-container" class="docs-grid">
+            <div style="text-align: center; color: #999; padding: 40px; grid-column: 1/-1;">
+                <i class="fas fa-spinner fa-spin fa-2x"></i><br><br>Yükleniyor...
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Upload & Stats -->
+    <div class="sidebar">
+        <div class="sidebar-panel">
+            <div class="panel-header">
+                <i class="fas fa-chart-pie text-gray-400"></i> İstatistikler
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-val" id="total-docs">0</div>
+                    <div class="stat-lbl">Döküman</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="total-size">0</div>
+                    <div class="stat-lbl" style="font-size: 0.65em;">Boyut (KB)</div>
+                </div>
+            </div>
+            
+            <hr style="border: 0; border-top: 1px solid #f3f4f6; margin: 20px 0;">
+            
+            <div class="panel-header">
+                <i class="fas fa-cloud-upload-alt text-gray-400"></i> Yeni Yükle
+            </div>
+            
+            <div class="upload-area" id="upload-area" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                <input type="file" id="doc-file" accept=".pdf,.txt,.md,.json" onchange="uploadDocument()" style="display: none;">
+                <label for="doc-file" style="cursor: pointer;">
+                    <div style="font-size: 2.5em; margin-bottom: 10px; color: #cbd5e1;"><i class="fas fa-file-import"></i></div>
+                    <div style="font-weight: 700; color: #374151; margin-bottom: 5px;">Dosya Seçin</div>
+                    <div style="font-size: 0.85em; color: #9ca3af;">veya buraya sürükleyin<br>(PDF, TXT, MD, JSON)</div>
+                </label>
+            </div>
+            
+            <div class="input-group">
+                <label class="input-label">İlişkili Model (Opsiyonel)</label>
+                <input type="text" class="text-input" id="model-name-input" placeholder="Örn: tarim-v1" value="default">
+            </div>
+            
+            <button onclick="document.getElementById('doc-file').click()" style="width: 100%; background: #374151; color: white; padding: 12px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                <i class="fas fa-upload"></i> Dosya Seç ve Yükle
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let allDocuments = [];
+    let currentSearchMode = 'rag';
+    
+    function setSearchMode(mode) {
+        currentSearchMode = mode;
+        document.getElementById('btn-rag').classList.toggle('active', mode === 'rag');
+        document.getElementById('btn-text').classList.toggle('active', mode === 'text');
+        
+        // Eğer arama kutusu doluysa modu değiştirince tekrar ara
+        const query = document.getElementById('search-input').value.trim();
+        if (query) searchDocuments();
+        else clearSearch();
+    }
+    
+    // --- LOAD & RENDER ---
+    async function loadDocuments() {
+        try {
+            const response = await fetch('/api/documents');
+            allDocuments = await response.json();
+            
+            updateStats();
+            
+            // Eğer arama yapılmıyorsa normal listeyi göster
+            if (!document.getElementById('search-input').value.trim()) {
+                renderDocList(allDocuments);
+            }
+        } catch (error) {
+            console.error('Dökümanlar yüklenemedi:', error);
+        }
+    }
+    
+    function renderDocList(docs, isSearchResult = false) {
+        const container = document.getElementById('documents-container');
+        
+        if (docs.length === 0) {
+            container.innerHTML = `
+                <div style="text-align: center; color: #999; padding: 40px; grid-column: 1/-1; background: #fff; border-radius: 12px; border: 1px dashed #e5e7eb;">
+                    <i class="far fa-folder-open fa-3x" style="margin-bottom: 15px; opacity: 0.5;"></i><br>
+                    ${isSearchResult ? 'Aranan kriterlere uygun sonuç bulunamadı.' : 'Henüz döküman yüklenmemiş.'}
+                </div>`;
+            return;
+        }
+        
+        container.innerHTML = docs.map((doc, idx) => {
+            // Dosya tipine göre ikon ve renk belirle
+            let iconClass = 'icon-txt';
+            let iconCode = 'fa-file-alt';
+            
+            if (doc.filename) {
+                if (doc.filename.endsWith('.pdf')) { iconClass = 'icon-pdf'; iconCode = 'fa-file-pdf'; }
+                else if (doc.filename.endsWith('.json')) { iconClass = 'icon-json'; iconCode = 'fa-file-code'; }
+                else if (doc.filename.endsWith('.md')) { iconClass = 'icon-md'; iconCode = 'fa-file-invoice'; }
+            }
+            
+            // Snippet veya highlight
+            let contentDisplay = doc.snippet || doc.content.substring(0, 150) + '...';
+            
+            // Relevance badge (Sadece arama sonuçlarında)
+            let relevanceBadge = '';
+            if (isSearchResult && doc.relevance) {
+                const score = Math.round(doc.relevance * 100);
+                relevanceBadge = `<span class="relevance-tag">%${score} Uyumlu</span>`;
+            }
+
+            return `
+                <div class="doc-card">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div class="doc-icon ${iconClass}">
+                            <i class="fas ${iconCode}"></i>
+                        </div>
+                        ${relevanceBadge}
+                    </div>
+                    
+                    <div class="doc-title" title="${doc.filename}">${doc.filename || 'İsimsiz'}</div>
+                    
+                    <div class="doc-meta">
+                        <span><i class="far fa-clock"></i> ${new Date(doc.timestamp).toLocaleDateString('tr-TR')}</span>
+                        <span><i class="fas fa-tag"></i> ${doc.model_name || 'Genel'}</span>
+                    </div>
+                    
+                    <div class="doc-snippet">
+                        ${contentDisplay}
+                    </div>
+                    
+                    <div class="doc-actions">
+                        <button class="btn-action btn-copy" onclick="copyContent(${doc.originalIdx !== undefined ? doc.originalIdx : idx})" title="İçeriği Kopyala">
+                            <i class="far fa-copy"></i> Kopyala
+                        </button>
+                        <button class="btn-action btn-delete" onclick="deleteDocument(${doc.id})" title="Sil">
+                            <i class="far fa-trash-alt"></i> Sil
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    function updateStats() {
+        document.getElementById('total-docs').textContent = allDocuments.length;
+        const totalSize = allDocuments.reduce((sum, doc) => sum + (doc.content || '').length, 0);
+        document.getElementById('total-size').textContent = (totalSize / 1024).toFixed(1);
+    }
+    
+    // --- SEARCH ---
+    async function searchDocuments() {
+        const query = document.getElementById('search-input').value.trim();
+        const btnClear = document.getElementById('btn-clear');
+        const statsDiv = document.getElementById('search-stats');
+        
+        if (!query) {
+            clearSearch();
+            return;
+        }
+        
+        btnClear.style.display = 'block';
+        statsDiv.style.display = 'block';
+        statsDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Aranıyor...';
+        
+        if (currentSearchMode === 'rag') {
+            await searchDocumentsRAG(query);
+        } else {
+            searchDocumentsText(query);
+        }
+    }
+    
+    async function searchDocumentsRAG(query) {
+        const statsDiv = document.getElementById('search-stats');
+        try {
+            const response = await fetch('/api/search-documents', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query })
+            });
+            
+            const data = await response.json();
+            
+            if (!data.results || data.results.length === 0) {
+                statsDiv.innerHTML = `<i class="fas fa-info-circle"></i> "${query}" için anlamsal sonuç bulunamadı.`;
+                renderDocList([], true);
+                return;
+            }
+            
+            statsDiv.innerHTML = `<i class="fas fa-check-circle"></i> "${query}" için <strong>${data.total}</strong> döküman bulundu.`;
+            
+            // Sonuçları formatla
+            const formattedResults = data.results.map(res => ({
+                id: null, // RAG sonuçlarında ID dönmeyebilir, silme işlemi için originalIdx kullanacağız
+                filename: res.metadata.filename,
+                model_name: res.metadata.model_name,
+                timestamp: res.metadata.timestamp || new Date().toISOString(),
+                snippet: highlightQuery(res.content, query),
+                relevance: res.relevance,
+                originalIdx: findDocIndex(res.metadata.filename) // Helper
+            }));
+            
+            renderDocList(formattedResults, true);
+            
+        } catch (error) {
+            statsDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Hata: ${error.message}`;
+        }
+    }
+    
+    function searchDocumentsText(query) {
+        const statsDiv = document.getElementById('search-stats');
+        const queryLower = query.toLowerCase();
+        
+        const results = allDocuments.filter(doc => 
+            doc.content.toLowerCase().includes(queryLower) || 
+            doc.filename.toLowerCase().includes(queryLower)
+        ).map((doc, idx) => ({
+            ...doc,
+            originalIdx: idx,
+            snippet: extractSnippet(doc.content, query)
+        }));
+        
+        statsDiv.innerHTML = `<i class="fas fa-font"></i> "${query}" içeren <strong>${results.length}</strong> döküman bulundu.`;
+        renderDocList(results, true);
+    }
+    
+    function clearSearch() {
+        document.getElementById('search-input').value = '';
+        document.getElementById('btn-clear').style.display = 'none';
+        document.getElementById('search-stats').style.display = 'none';
+        renderDocList(allDocuments);
+    }
+    
+    // --- UTILS ---
+    function findDocIndex(filename) {
+        return allDocuments.findIndex(d => d.filename === filename);
+    }
+    
+    function extractSnippet(content, query) {
+        const index = content.toLowerCase().indexOf(query.toLowerCase());
+        if (index === -1) return content.substring(0, 150) + '...';
+        
+        const start = Math.max(0, index - 60);
+        const end = Math.min(content.length, index + 100);
+        let text = content.substring(start, end);
+        return highlightQuery(text, query) + '...';
+    }
+    
+    function highlightQuery(text, query) {
+        if(!query) return text;
+        const regex = new RegExp(`(${query})`, 'gi');
+        return text.replace(regex, '<span class="highlight">$1</span>');
+    }
+    
+    // --- ACTIONS ---
+    async function deleteDocument(docId) {
+        if (!docId) { alert("Bu döküman RAG veritabanından, doğrudan silinemez (DB ID eksik)."); return; }
+        if (!confirm('Bu dökümanı kalıcı olarak silmek istiyor musunuz?')) return;
+        
+        try {
+            const response = await fetch(`/api/document-delete/${docId}`, { method: 'POST' });
+            if (response.ok) {
+                showStatus('Döküman silindi', 'success');
+                loadDocuments(); // Listeyi yenile
+            } else {
+                showStatus('Silme hatası', 'error');
+            }
+        } catch (e) { console.error(e); }
+    }
+    
+    function copyContent(idx) {
+        if(idx === -1 || !allDocuments[idx]) return;
+        navigator.clipboard.writeText(allDocuments[idx].content).then(() => {
+            showStatus('İçerik panoya kopyalandı', 'success');
+        });
+    }
+    
+    async function uploadDocument() {
+        const fileInput = document.getElementById('doc-file');
+        if (!fileInput.files.length) return;
+        
+        const file = fileInput.files[0];
+        const modelName = document.getElementById('model-name-input').value.trim();
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('model_name', modelName);
+        
+        showStatus('Döküman yükleniyor...', 'info');
+        
+        try {
+            const res = await fetch('/api/document-upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            
+            if (res.ok) {
+                showStatus('Yüklendi: ' + file.name, 'success');
+                fileInput.value = '';
+                loadDocuments();
+            } else {
+                showStatus('Hata: ' + data.error, 'error');
+            }
+        } catch (e) {
+            showStatus('Yükleme hatası', 'error');
+        }
+    }
+    
+    // Drag & Drop
+    const dropArea = document.getElementById('upload-area');
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+    
+    ['dragenter', 'dragover'].forEach(name => {
+        dropArea.addEventListener(name, () => dropArea.classList.add('dragover'), false);
+    });
+    
+    ['dragleave', 'drop'].forEach(name => {
+        dropArea.addEventListener(name, () => dropArea.classList.remove('dragover'), false);
+    });
+    
+    dropArea.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files.length) {
+            document.getElementById('doc-file').files = files;
+            uploadDocument();
+        }
+    });
+
+    // Start
+    loadDocuments();
+</script>
+{% endblock %}

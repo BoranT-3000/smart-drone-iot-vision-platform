@@ -1,0 +1,811 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Smart IoT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --primary-color: #8b0000;
+        --secondary-color: #f8f9fa;
+        --text-dark: #1f2937;
+        --text-light: #6b7280;
+        --border-color: #e5e7eb;
+        --success-bg: #d1fae5;
+        --success-text: #065f46;
+    }
+
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f3f4f6;
+    }
+
+    .page-header {
+        margin-bottom: 25px;
+    }
+
+    .page-header h1 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        margin-bottom: 5px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .subtitle {
+        color: var(--text-light);
+        font-size: 0.95rem;
+    }
+
+    /* Üst Bilgi Kartları */
+    .header-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .header-card {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        border: 1px solid rgba(0,0,0,0.03);
+        transition: transform 0.2s;
+    }
+
+    .header-card:hover {
+        transform: translateY(-2px);
+    }
+
+    .header-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .icon-city { background: #e0f2fe; color: #0284c7; }
+    .icon-temp { background: #fee2e2; color: #dc2626; }
+    .icon-local { background: #dcfce7; color: #16a34a; }
+    .icon-public { background: #f3f4f6; color: #4b5563; }
+
+    .header-info {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .header-label {
+        color: var(--text-light);
+        font-size: 0.85em;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .header-value {
+        color: var(--text-dark);
+        font-size: 1.25em;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    
+    /* Ana Grid */
+    .main-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 25px;
+        margin-bottom: 25px;
+    }
+    
+    .panel {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 25px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid var(--border-color);
+    }
+    
+    .panel-title {
+        color: var(--text-dark);
+        font-size: 1.1em;
+        font-weight: 700;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f3f4f6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* Sensör Kartları */
+    .sensor-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+    }
+
+    .sensor-card {
+        background: #f8fafc;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+    .sensor-card:hover {
+        border-color: var(--primary-color);
+        background: #fff;
+        box-shadow: 0 4px 12px rgba(139, 0, 0, 0.1);
+    }
+
+    .sensor-icon {
+        font-size: 2rem;
+        margin-bottom: 10px;
+        color: var(--primary-color);
+    }
+
+    .sensor-label {
+        font-size: 0.9em;
+        color: var(--text-light);
+        margin-bottom: 5px;
+    }
+
+    .sensor-value {
+        font-size: 1.8em;
+        font-weight: 800;
+        color: var(--text-dark);
+    }
+
+    .sensor-unit {
+        font-size: 0.5em;
+        color: var(--text-light);
+        font-weight: normal;
+    }
+
+    /* Sistem Bilgisi Listesi */
+    .info-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        background: #f9fafb;
+        border-radius: 8px;
+        border: 1px solid #f3f4f6;
+    }
+    
+    .info-item-label {
+        color: var(--text-light);
+        font-size: 0.9em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .info-item-value {
+        color: var(--text-dark);
+        font-weight: 600;
+        font-family: 'Monaco', monospace;
+        font-size: 0.9em;
+    }
+
+    .side-column {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .settings-group {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .settings-group label {
+        font-size: 0.85rem;
+        color: var(--text-light);
+        font-weight: 600;
+    }
+
+    .settings-group input,
+    .settings-group select {
+        width: 100%;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 0.95rem;
+    }
+
+    .settings-row {
+        display: grid;
+        grid-template-columns: 1fr 110px;
+        gap: 10px;
+    }
+
+    .settings-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 6px;
+    }
+
+    .btn-secondary {
+        background: #475569;
+    }
+
+    .btn-secondary:hover {
+        background: #334155;
+    }
+
+    .helper-text {
+        font-size: 0.8rem;
+        color: var(--text-light);
+        line-height: 1.45;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.8em;
+        font-weight: 600;
+    }
+
+    .status-connected {
+        background: var(--success-bg);
+        color: var(--success-text);
+    }
+
+    .status-waiting {
+        background: #f3f4f6;
+        color: #6b7280;
+    }
+    
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+    
+    .pulse {
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 350px;
+        width: 100%;
+    }
+    
+    .no-data {
+        color: var(--text-light);
+        text-align: center;
+        padding: 40px;
+        background: #f9fafb;
+        border-radius: 12px;
+        border: 2px dashed #e5e7eb;
+    }
+    
+    @media (max-width: 1024px) {
+        .main-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-chart-line" style="color: #8b0000;"></i> Dashboard</h1>
+    <p class="subtitle">Sistem durumu ve Pi Zero 2W sensör verileri.</p>
+</div>
+
+<!-- Header Cards -->
+<div class="header-grid">
+    <div class="header-card">
+        <div class="header-icon icon-city"><i class="fas fa-map-marker-alt"></i></div>
+        <div class="header-info">
+            <span class="header-label">Sunucu Konumu</span>
+            <span class="header-value" id="city">--</span>
+        </div>
+    </div>
+    <div class="header-card">
+        <div class="header-icon icon-temp"><i class="fas fa-temperature-high"></i></div>
+        <div class="header-info">
+            <span class="header-label">Dış Sıcaklık</span>
+            <span class="header-value" id="temperature">--</span>
+        </div>
+    </div>
+    <div class="header-card">
+        <div class="header-icon icon-local"><i class="fas fa-network-wired"></i></div>
+        <div class="header-info">
+            <span class="header-label">Yerel IP</span>
+            <span class="header-value" id="local-ip" style="font-size: 1em;">Yükleniyor...</span>
+        </div>
+    </div>
+    <div class="header-card">
+        <div class="header-icon icon-public"><i class="fas fa-globe"></i></div>
+        <div class="header-info">
+            <span class="header-label">Public IP</span>
+            <span class="header-value" id="public-ip" style="font-size: 1em;">Yükleniyor...</span>
+        </div>
+    </div>
+</div>
+
+<div class="main-grid">
+    <!-- Sensör Paneli -->
+    <div class="panel">
+        <div class="panel-title">
+            <span><i class="fas fa-microchip"></i> Sensör Verileri</span>
+            <span id="connection-status" class="status-badge status-waiting">
+                <div class="status-dot"></div> Bağlantı Bekleniyor
+            </span>
+        </div>
+        
+        <div id="sensors-container">
+            <div class="no-data">
+                <i class="fas fa-wifi fa-2x" style="margin-bottom: 10px; opacity: 0.5;"></i><br>
+                Pi Zero 2W cihazından veri bekleniyor...
+            </div>
+        </div>
+    </div>
+    
+    <div class="side-column">
+        <!-- Sistem Bilgisi -->
+        <div class="panel">
+            <div class="panel-title">
+                <span><i class="fas fa-server"></i> Sistem Bilgisi</span>
+            </div>
+            <div class="info-list">
+                <div class="info-item">
+                    <div class="info-item-label"><i class="fas fa-robot"></i> MQTT Durumu</div>
+                    <div class="info-item-value" id="pi-status">Çevrimdışı</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-item-label"><i class="fas fa-flag"></i> Ülke</div>
+                    <div class="info-item-value" id="country">--</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-item-label"><i class="far fa-clock"></i> Saat Dilimi</div>
+                    <div class="info-item-value" id="timezone">--</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-item-label"><i class="fas fa-desktop"></i> Hostname</div>
+                    <div class="info-item-value" id="hostname">--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MQTT Ayarları -->
+        <div class="panel">
+            <div class="panel-title">
+                <span><i class="fas fa-wave-square"></i> MQTT Ayarları</span>
+            </div>
+            <div class="settings-group">
+                <div>
+                    <label>Broker</label>
+                    <input type="text" id="mqtt-broker" placeholder="localhost">
+                </div>
+                <div class="settings-row">
+                    <div>
+                        <label>Topic</label>
+                        <input type="text" id="mqtt-topic" placeholder="sensor/data">
+                    </div>
+                    <div>
+                        <label>Port</label>
+                        <input type="number" id="mqtt-port" min="1" max="65535" placeholder="1883">
+                    </div>
+                </div>
+                <div class="info-item" style="margin-top: 2px;">
+                    <div class="info-item-label"><i class="fas fa-plug"></i> Bağlantı</div>
+                    <div class="info-item-value" id="mqtt-conn-status">Bilinmiyor</div>
+                </div>
+                <div class="helper-text" id="mqtt-last-error">Son hata: --</div>
+                <div class="settings-actions">
+                    <button onclick="saveMQTTConfig()"><i class="fas fa-save"></i> Kaydet</button>
+                    <button class="btn-secondary" onclick="reconnectMQTT()"><i class="fas fa-rotate"></i> Yeniden Bağlan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI API Hızlı Ayar -->
+        <div class="panel">
+            <div class="panel-title">
+                <span><i class="fas fa-key"></i> AI API Hızlı Ayar</span>
+            </div>
+            <div class="settings-group">
+                <div>
+                    <label>Sağlayıcı</label>
+                    <select id="ai-provider">
+                        <option value="groq">Groq</option>
+                        <option value="gemini">Gemini</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Model</label>
+                    <input type="text" id="ai-model" placeholder="llama-3.1-8b-instant">
+                </div>
+                <div>
+                    <label>API Key</label>
+                    <input type="text" id="ai-api-key" placeholder="sk-...">
+                </div>
+                <div class="helper-text">Detaylı model yönetimi için <a href="/models">Modeller</a> sayfasını kullanabilirsiniz.</div>
+                <button onclick="saveAIApiKey()"><i class="fas fa-check"></i> Kaydet ve Test Et</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grafik Paneli -->
+<div class="panel">
+    <div class="panel-title">
+        <span><i class="fas fa-chart-area"></i> Sensör Geçmişi</span>
+    </div>
+    <div class="chart-container">
+        <canvas id="sensorChart"></canvas>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const socket = io();
+    let sensorChart = null;
+    let sensorHistory = [];
+    
+    // Socket üzerinden veri gelince
+    socket.on('sensor_update', function(data) {
+        // Bağlantı durumunu güncelle
+        const statusBadge = document.getElementById('connection-status');
+        statusBadge.className = 'status-badge status-connected';
+        statusBadge.innerHTML = '<div class="status-dot pulse"></div> Çevrimiçi';
+        
+        document.getElementById('pi-status').textContent = 'Bağlı (MQTT)';
+        document.getElementById('pi-status').style.color = '#059669';
+
+        const container = document.getElementById('sensors-container');
+        let html = '';
+        const sensorData = data.data;
+        let cardCount = 0;
+        
+        // Grid yapısı başlat
+        html += '<div class="sensor-grid">';
+
+        if (sensorData.sensor1_temp !== undefined) {
+            html += `
+                <div class="sensor-card">
+                    <div class="sensor-icon"><i class="fas fa-thermometer-half"></i></div>
+                    <div class="sensor-label">Sıcaklık (Sensör 1)</div>
+                    <div class="sensor-value">${sensorData.sensor1_temp}<span class="sensor-unit">°C</span></div>
+                </div>
+                <div class="sensor-card">
+                    <div class="sensor-icon" style="color: #0ea5e9;"><i class="fas fa-tint"></i></div>
+                    <div class="sensor-label">Nem (Sensör 1)</div>
+                    <div class="sensor-value">${sensorData.sensor1_humidity}<span class="sensor-unit">%</span></div>
+                </div>
+            `;
+            cardCount += 2;
+        }
+        
+        if (sensorData.sensor2_temp !== undefined) {
+            html += `
+                <div class="sensor-card">
+                    <div class="sensor-icon"><i class="fas fa-temperature-low"></i></div>
+                    <div class="sensor-label">Sıcaklık (Sensör 2)</div>
+                    <div class="sensor-value">${sensorData.sensor2_temp}<span class="sensor-unit">°C</span></div>
+                </div>
+                <div class="sensor-card">
+                    <div class="sensor-icon" style="color: #0ea5e9;"><i class="fas fa-water"></i></div>
+                    <div class="sensor-label">Nem (Sensör 2)</div>
+                    <div class="sensor-value">${sensorData.sensor2_humidity}<span class="sensor-unit">%</span></div>
+                </div>
+            `;
+            cardCount += 2;
+        }
+
+        // Fallback: farklı payload formatlarında tüm scalar değerleri kart olarak göster
+        if (cardCount === 0) {
+            const ignoredKeys = new Set(['timestamp', 'time', 'ts']);
+            for (const [key, value] of Object.entries(sensorData)) {
+                if (ignoredKeys.has(key) || value === null || value === undefined) continue;
+                if (typeof value === 'object') continue;
+
+                html += `
+                    <div class="sensor-card">
+                        <div class="sensor-icon"><i class="fas fa-microchip"></i></div>
+                        <div class="sensor-label">${key}</div>
+                        <div class="sensor-value">${value}</div>
+                    </div>
+                `;
+                cardCount += 1;
+            }
+        }
+        
+        html += '</div>'; // Grid kapat
+        
+        // Geçmiş verileri güncelle
+        if (data.history && data.history.length > 0) {
+            sensorHistory = data.history;
+            updateChart();
+        }
+        
+        // Eğer veri yoksa veya boşsa
+        if (cardCount === 0) {
+            container.innerHTML = '<div class="no-data">Sensör verisi okunamadı.</div>';
+        } else {
+            container.innerHTML = html;
+        }
+    });
+    
+    // Sistem bilgilerini çek
+    async function loadSystemInfo() {
+        try {
+            const response = await fetch('/api/system-info');
+            const info = await response.json();
+            
+            document.getElementById('local-ip').textContent = info.local_ip || '--';
+            document.getElementById('public-ip').textContent = info.public_ip || '--';
+            document.getElementById('city').textContent = info.city || '--';
+            document.getElementById('country').textContent = info.country || '--';
+            document.getElementById('timezone').textContent = info.timezone || '--';
+            document.getElementById('hostname').textContent = info.hostname || '--';
+            
+            const tempEl = document.getElementById('temperature');
+            if (info.weather && info.weather.temperature !== undefined && info.weather.temperature !== null) {
+                tempEl.textContent = info.weather.temperature + '°C';
+            } else {
+                tempEl.textContent = '--';
+            }
+
+            if (info.mqtt) {
+                const mqttStatus = document.getElementById('mqtt-conn-status');
+                mqttStatus.textContent = info.mqtt.connected ? 'Bağlı' : 'Bağlı Değil';
+                mqttStatus.style.color = info.mqtt.connected ? '#059669' : '#b91c1c';
+
+                if (!info.mqtt.connected) {
+                    document.getElementById('pi-status').textContent = 'Bağlantı Sorunu';
+                    document.getElementById('pi-status').style.color = '#b91c1c';
+                }
+            }
+        } catch (error) {
+            console.error('Sistem bilgisi hatası:', error);
+        }
+    }
+
+    function applyMQTTStatus(data) {
+        const connEl = document.getElementById('mqtt-conn-status');
+        const errEl = document.getElementById('mqtt-last-error');
+
+        const connected = !!data.connected;
+        connEl.textContent = connected ? 'Bağlı' : 'Bağlı Değil';
+        connEl.style.color = connected ? '#059669' : '#b91c1c';
+
+        const lastError = data.last_error || '--';
+        errEl.textContent = `Son hata: ${lastError}`;
+    }
+
+    async function loadMQTTConfig(updateInputs = true) {
+        try {
+            const response = await fetch('/api/mqtt-config');
+            const data = await response.json();
+
+            if (updateInputs) {
+                document.getElementById('mqtt-broker').value = data.broker || '';
+                document.getElementById('mqtt-topic').value = data.topic || '';
+                document.getElementById('mqtt-port').value = data.port || 1883;
+            }
+            applyMQTTStatus(data);
+        } catch (error) {
+            console.error('MQTT ayarları alınamadı:', error);
+        }
+    }
+
+    async function saveMQTTConfig() {
+        const broker = document.getElementById('mqtt-broker').value.trim();
+        const topic = document.getElementById('mqtt-topic').value.trim();
+        const port = parseInt(document.getElementById('mqtt-port').value, 10);
+
+        if (!broker || !topic || Number.isNaN(port)) {
+            showStatus('Broker, topic ve port zorunlu', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/mqtt-config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ broker, topic, port, reconnect: true })
+            });
+            const data = await response.json();
+
+            if (response.ok) {
+                showStatus('MQTT ayarları kaydedildi ve yeniden bağlanıldı', 'success');
+                applyMQTTStatus(data);
+            } else {
+                showStatus(data.error || 'MQTT ayarı kaydedilemedi', 'error');
+            }
+        } catch (error) {
+            showStatus('MQTT ayarı sırasında hata: ' + error.message, 'error');
+        }
+    }
+
+    async function reconnectMQTT() {
+        try {
+            const response = await fetch('/api/mqtt-reconnect', { method: 'POST' });
+            const data = await response.json();
+
+            if (response.ok) {
+                showStatus('MQTT yeniden bağlanma isteği gönderildi', 'info');
+            } else {
+                showStatus(data.last_error || 'MQTT yeniden bağlanamadı', 'error');
+            }
+            applyMQTTStatus(data);
+        } catch (error) {
+            showStatus('MQTT yeniden bağlanma hatası: ' + error.message, 'error');
+        }
+    }
+
+    async function saveAIApiKey() {
+        const provider = document.getElementById('ai-provider').value;
+        const model = document.getElementById('ai-model').value.trim();
+        const apiKey = document.getElementById('ai-api-key').value.trim();
+
+        if (!apiKey) {
+            showStatus('API key boş olamaz', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/ai-config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ provider, model, api_key: apiKey })
+            });
+            const data = await response.json();
+
+            if (response.ok) {
+                showStatus(`${provider.toUpperCase()} API key kaydedildi`, 'success');
+                document.getElementById('ai-api-key').value = '';
+            } else {
+                showStatus(data.error || 'API key kaydedilemedi', 'error');
+            }
+        } catch (error) {
+            showStatus('AI ayarı sırasında hata: ' + error.message, 'error');
+        }
+    }
+    
+    // Grafik Güncelleme
+    function updateChart() {
+        const ctx = document.getElementById('sensorChart');
+        
+        const labels = sensorHistory.map(item => {
+            const rawTs = item.timestamp || item.time || item.ts;
+            const parsed = rawTs ? new Date(rawTs) : new Date();
+            if (Number.isNaN(parsed.getTime())) {
+                return '--:--';
+            }
+            return parsed.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});
+        });
+        
+        // Sadece Sensör 1 verilerini grafiğe döküyoruz (Örnek olarak)
+        const temp1Data = sensorHistory.map(item => item.sensor1_temp ?? item.temperature ?? item.temp ?? null);
+        const hum1Data = sensorHistory.map(item => item.sensor1_humidity ?? item.humidity ?? item.nem ?? null);
+        
+        if (sensorChart) {
+            sensorChart.destroy();
+        }
+        
+        sensorChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Sıcaklık (°C)',
+                        data: temp1Data,
+                        borderColor: '#8b0000',
+                        backgroundColor: 'rgba(139, 0, 0, 0.05)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 3
+                    },
+                    {
+                        label: 'Nem (%)',
+                        data: hum1Data,
+                        borderColor: '#0ea5e9',
+                        backgroundColor: 'rgba(14, 165, 233, 0.05)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            boxWidth: 8
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                        titleColor: '#1f2937',
+                        bodyColor: '#4b5563',
+                        borderColor: '#e5e7eb',
+                        borderWidth: 1,
+                        padding: 10,
+                        boxPadding: 4
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        grid: {
+                            color: '#f3f4f6'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Başlangıç
+    loadSystemInfo();
+    loadMQTTConfig();
+
+    const providerEl = document.getElementById('ai-provider');
+    const modelEl = document.getElementById('ai-model');
+    providerEl.addEventListener('change', () => {
+        modelEl.value = providerEl.value === 'gemini' ? 'gemini-2.5-flash' : 'llama-3.1-8b-instant';
+    });
+    modelEl.value = 'llama-3.1-8b-instant';
+
+    // 5 dakikada bir sistem bilgisini güncelle (hava durumu vs.)
+    setInterval(loadSystemInfo, 300000);
+    // MQTT durumunu daha sık tazele
+    setInterval(() => loadMQTTConfig(false), 5000);
+</script>
+{% endblock %}

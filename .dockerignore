@@ -1,0 +1,67 @@
+# Git / IDE
+.git
+.gitignore
+.vscode/
+.idea/
+
+# Python cache / local environments
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+/drone/
+
+# Secrets / env
+.env
+.env.*
+
+# Runtime sessions / state
+flask_session/
+web_app/flask_session/
+web_app/state/*.json
+web_app/camera_fast.log
+web_app/camera_fast_pid.json
+web_app/camera_fast_state.json
+
+# Logs
+*.log
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.sqlite-journal
+
+# Model artifacts
+*.pt
+*.pth
+*.hf
+*.onnx
+*.bin
+models/
+simple_terminal/models/
+
+# Runtime data directories
+simple_terminal/data/
+simple_terminal/database/
+simple_terminal/exports/
+termus_maxiumus/database/
+termus_maxiumus/data/
+termus_maxiumus/logs/
+termus_maxiumus/charts/
+web_app/uploads/
+web_app/faiss_db/
+
+# Local config/state JSON
+simple_terminal/config/*.json
+simple_terminal/config.json
+
+# Misc build/dev leftovers
+test-codes/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

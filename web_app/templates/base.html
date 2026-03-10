@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Dashboard{% endblock %}</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts ekleyelim: Inter fontu modern arayüzler için harikadır -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #8b0000;
+            --primary-hover: #a00000;
+            --bg-light: #f8f9fa;
+            --border-color: #e9ecef;
+            --text-dark: #333333;
+            --text-muted: #6c757d;
+            --nav-height: 70px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            height: 100%; /* Full height layout için önemli */
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, sans-serif;
+            background: #ffffff;
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            height: var(--nav-height);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            flex-shrink: 0; /* Nav'ın küçülmesini engelle */
+        }
+        
+        .nav-container {
+            max-width: 1400px;
+            height: 100%;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            justify-content: space-between;
+        }
+        
+        .nav-brand {
+            color: var(--primary-color);
+            font-size: 1.4em;
+            font-weight: 700;
+            text-decoration: none;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 0.95em;
+        }
+        
+        .nav-links a:hover {
+            background: #fff5f5;
+            color: var(--primary-color);
+        }
+        
+        .nav-links a.active {
+            color: var(--primary-color);
+            background: #fff0f0;
+        }
+        
+        /* Container artık flex-grow ile kalan alanı kaplayabilir */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1; /* Nav dışındaki tüm alanı kapla */
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        
+        /* Eski sayfalar bozulmasın diye default block davranışı */
+        .container > *:not(.full-height-wrapper) {
+            width: 100%;
+        }
+
+        button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 0.95em;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Status Messages - Fixed positioning for better visibility */
+        #status-message {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        
+        .status-message {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-weight: 500;
+            font-size: 0.9em;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .status-success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .status-error { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+        .status-info { background: #e2e3e5; color: #383d41; border-left: 4px solid #6c757d; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">
+                <span>Smart IoT</span>
+            </a>
+            <div class="nav-links">
+                <a href="/" class="{% if request.path == '/' %}active{% endif %}">Dashboard</a>
+                <a href="/camera" class="{% if request.path == '/camera' %}active{% endif %}">Kamera</a>
+                <a href="/chat" class="{% if request.path == '/chat' %}active{% endif %}">Chat</a>
+                <a href="/models" class="{% if request.path == '/models' %}active{% endif %}">Modeller</a>
+                <a href="/documents" class="{% if request.path == '/documents' %}active{% endif %}">Bilgi Bankası</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container {% block container_class %}{% endblock %}">
+        <div id="status-message"></div>
+        {% block content %}{% endblock %}
+    </div>
+    
+    <script>
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status-message');
+            // Yeni mesajı ekle
+            const msgId = Date.now();
+            const msgHtml = `<div id="msg-${msgId}" class="status-message status-${type}">${message}</div>`;
+            statusDiv.insertAdjacentHTML('beforeend', msgHtml);
+            
+            // 4 saniye sonra sil
+            setTimeout(() => {
+                const el = document.getElementById(`msg-${msgId}`);
+                if(el) {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateX(100%)';
+                    el.style.transition = 'all 0.3s ease';
+                    setTimeout(() => el.remove(), 300);
+                }
+            }, 4000);
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

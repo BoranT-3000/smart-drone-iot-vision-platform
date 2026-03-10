@@ -1,0 +1,1256 @@
+{% extends "base.html" %}
+
+{% block title %}Modeller - Smart IoT{% endblock %}
+
+{% block extra_css %}
+<!-- Google Fonts (Opsiyonel, modern görünüm için) -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+    :root {
+        --primary-color: #8b0000;
+        --primary-hover: #a00000;
+        --bg-color: #f3f4f6;
+        --card-bg: #ffffff;
+        --text-main: #1f2937;
+        --text-sub: #6b7280;
+        --border-color: #e5e7eb;
+        --success-color: #10b981;
+        --danger-color: #ef4444;
+        --info-color: #3b82f6;
+        --warning-color: #f59e0b;
+    }
+
+    body {
+        background-color: var(--bg-color);
+        font-family: 'Inter', sans-serif;
+        color: var(--text-main);
+    }
+
+    /* Header Area */
+    .page-header {
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .page-header h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #111;
+        margin-bottom: 5px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .subtitle {
+        color: var(--text-sub);
+        font-size: 0.95rem;
+    }
+
+    /* Tabs Styling */
+    .tabs-container {
+        background: var(--card-bg);
+        padding: 10px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        margin-bottom: 25px;
+        display: inline-flex;
+        gap: 5px;
+    }
+    
+    .tab-btn {
+        padding: 10px 24px;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--text-sub);
+        transition: all 0.2s ease;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .tab-btn:hover {
+        background: #f9fafb;
+        color: var(--text-main);
+    }
+    
+    .tab-btn.active {
+        background: var(--primary-color);
+        color: white;
+        box-shadow: 0 4px 6px -1px rgba(139, 0, 0, 0.2);
+    }
+    
+    .tab-content {
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+    
+    .tab-content.active {
+        display: block;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Grid Layouts */
+    .main-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 25px;
+    }
+
+    .panel {
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 25px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        border: 1px solid rgba(0,0,0,0.03);
+        height: fit-content;
+    }
+
+    .panel-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    /* API Keys Section */
+    .api-key-card {
+        background: #f8fafc;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 15px;
+        position: relative;
+        transition: all 0.2s;
+    }
+
+    .api-key-card:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .api-key-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    .provider-logo {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.75em;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .status-badge.connected {
+        background: #d1fae5;
+        color: #065f46;
+    }
+    
+    .status-badge.disconnected {
+        background: #f3f4f6;
+        color: #6b7280;
+    }
+
+    .key-display {
+        font-family: 'Monaco', 'Consolas', monospace;
+        font-size: 0.85rem;
+        background: white;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+        color: var(--text-sub);
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* Forms & Inputs */
+    .input-group {
+        margin-bottom: 18px;
+    }
+    
+    .input-group label {
+        display: block;
+        color: #374151;
+        font-size: 0.9em;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+    
+    .input-group input[type="text"],
+    .input-group select {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 0.95rem;
+        transition: all 0.2s;
+        background-color: #fff;
+    }
+    
+    .input-group input[type="text"]:focus,
+    .input-group select:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(139, 0, 0, 0.1);
+    }
+
+    .btn-primary {
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        width: 100%;
+        transition: background 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-hover);
+    }
+
+    .btn-danger-ghost {
+        background: transparent;
+        color: var(--danger-color);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.8em;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-danger-ghost:hover {
+        background: #fef2f2;
+        border-color: var(--danger-color);
+    }
+
+    /* Models List */
+    .models-list {
+        max-height: 450px;
+        overflow-y: auto;
+        padding-right: 5px;
+    }
+
+    .model-list-item {
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .model-list-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        border-color: #d1d5db;
+    }
+
+    .model-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .model-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.7em;
+        font-weight: 700;
+        width: fit-content;
+        text-transform: uppercase;
+    }
+
+    .badge-groq { background: #e0f2fe; color: #0284c7; }
+    .badge-gemini { background: #fff7ed; color: #ea580c; }
+    .badge-yolo { background: #dcfce7; color: #16a34a; }
+
+    /* Info Box */
+    .info-box {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 8px;
+        padding: 15px;
+        font-size: 0.85em;
+        color: #1e40af;
+        margin-bottom: 20px;
+    }
+    
+    .info-box strong {
+        display: block;
+        margin-bottom: 5px;
+        color: #1e3a8a;
+    }
+
+    /* YOLO Grid */
+    .yolo-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+    }
+
+    .model-card {
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        transition: all 0.2s;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .model-card:hover {
+        border-color: var(--primary-color);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .model-card.active {
+        border: 2px solid var(--success-color);
+        background: #f0fdf4;
+    }
+    
+    .model-card.active::after {
+        content: 'AKTİF';
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: var(--success-color);
+        color: white;
+        font-size: 0.6em;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: bold;
+    }
+
+    .card-icon {
+        font-size: 2rem;
+        margin-bottom: 15px;
+        color: var(--text-sub);
+    }
+
+    .card-title {
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 5px;
+    }
+
+    .card-subtitle {
+        font-size: 0.8rem;
+        color: var(--text-sub);
+        font-family: monospace;
+        margin-bottom: 15px;
+        background: #f3f4f6;
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+
+    .card-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        width: 100%;
+        margin-top: auto;
+    }
+
+    .btn-card {
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        font-size: 0.85em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-load { background: #dcfce7; color: #166534; }
+    .btn-load:hover { background: #bbf7d0; }
+
+    .btn-unload { background: #fef3c7; color: #92400e; grid-column: span 2; }
+    .btn-unload:hover { background: #fde68a; }
+
+    .btn-edit { background: #e0f2fe; color: #075985; }
+    .btn-edit:hover { background: #bae6fd; }
+
+    .btn-delete { background: #fee2e2; color: #991b1b; }
+    .btn-delete:hover { background: #fecaca; }
+
+    /* Upload Area */
+    .upload-area {
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 40px 20px;
+        text-align: center;
+        background: #f8fafc;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .upload-area:hover {
+        border-color: var(--primary-color);
+        background: #fff;
+    }
+
+    .upload-area.dragover {
+        border-color: var(--success-color);
+        background: #ecfdf5;
+    }
+
+    /* Modal */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 2000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.6);
+        backdrop-filter: blur(4px);
+    }
+
+    .modal.show {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .modal-content {
+        background-color: #fff;
+        padding: 30px;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 450px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 20px;
+        color: var(--text-main);
+    }
+
+    .modal-buttons {
+        display: flex;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    @media (max-width: 1024px) {
+        .main-grid {
+            grid-template-columns: 1fr;
+        }
+        .page-header h1 {
+            font-size: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-cubes" style="color: var(--primary-color);"></i> Model Yönetimi</h1>
+    <p class="subtitle">Yapay zeka (LLM) ve görüntü işleme (YOLO) modellerini buradan yönetebilirsiniz.</p>
+</div>
+
+<div class="tabs-container">
+    <button class="tab-btn active" onclick="switchTab('llm')">
+        <i class="fas fa-brain"></i> LLM Modelleri
+    </button>
+    <button class="tab-btn" onclick="switchTab('yolo')">
+        <i class="fas fa-eye"></i> YOLO Modelleri
+    </button>
+</div>
+
+<!-- LLM TAB -->
+<div id="tab-llm" class="tab-content active">
+    <div class="main-grid">
+        <!-- SOL PANEL: Liste ve Durum -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>API Bağlantıları</span>
+                <i class="fas fa-link text-gray-400"></i>
+            </div>
+            
+            <div class="api-key-card">
+                <div class="api-key-header">
+                    <div class="provider-logo"><i class="fas fa-bolt" style="color: #f97316;"></i> Groq AI</div>
+                    <span class="status-badge disconnected" id="groq-status">Bağlı Değil</span>
+                </div>
+                <div class="key-display">
+                    <span id="groq-key-display">••••••••••••••••</span>
+                    <i class="fas fa-key text-gray-300"></i>
+                </div>
+                <div style="text-align: right;">
+                    <button class="btn-danger-ghost" onclick="deleteAPIKey('groq')"><i class="fas fa-trash-alt"></i> Anahtarı Sil</button>
+                </div>
+            </div>
+            
+            <div class="api-key-card">
+                <div class="api-key-header">
+                    <div class="provider-logo"><i class="fas fa-star" style="color: #3b82f6;"></i> Google Gemini</div>
+                    <span class="status-badge disconnected" id="gemini-status">Bağlı Değil</span>
+                </div>
+                <div class="key-display">
+                    <span id="gemini-key-display">••••••••••••••••</span>
+                    <i class="fas fa-key text-gray-300"></i>
+                </div>
+                <div style="text-align: right;">
+                    <button class="btn-danger-ghost" onclick="deleteAPIKey('gemini')"><i class="fas fa-trash-alt"></i> Anahtarı Sil</button>
+                </div>
+            </div>
+            
+            <div class="panel-title" style="margin-top: 30px;">
+                <span>Kayıtlı Modeller</span>
+                <span style="font-size: 0.8em; background: #eee; padding: 2px 8px; border-radius: 10px;" id="llm-count">0</span>
+            </div>
+            <div class="models-list" id="llm-models-list">
+                <!-- JS ile doldurulacak -->
+                <div style="text-align: center; color: #999; padding: 40px;">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i><br><br>Yükleniyor...
+                </div>
+            </div>
+        </div>
+        
+        <!-- SAĞ PANEL: Ekleme İşlemleri -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>Model Ekle / Düzenle</span>
+                <i class="fas fa-plus-circle text-gray-400"></i>
+            </div>
+            
+            <div class="info-box">
+                <strong><i class="fas fa-info-circle"></i> Önerilen Modeller (Aralık 2024)</strong>
+                <ul style="padding-left: 20px; margin: 5px 0;">
+                    <li>Groq: <code>llama-3.1-8b-instant</code></li>
+                    <li>Gemini: <code>gemini-2.5-flash-exp</code></li>
+                </ul>
+            </div>
+            
+            <div class="input-group">
+                <label>Model Sağlayıcı</label>
+                <select id="llm-provider-select">
+                    <option value="groq">Groq (Llama, Mixtral)</option>
+                    <option value="gemini">Google Gemini</option>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label>Model ID (API İsmi)</label>
+                <input type="text" id="llm-model-id-input" placeholder="Örn: llama-3.1-8b-instant">
+            </div>
+            
+            <div class="input-group">
+                <label>Görünen İsim</label>
+                <input type="text" id="llm-model-name-input" placeholder="Örn: Llama 3.1 Hızlı">
+            </div>
+            
+            <button class="btn-primary" onclick="addLLMModel()">
+                <i class="fas fa-save"></i> Modeli Kaydet
+            </button>
+            
+            <hr style="margin: 30px 0; border: 0; border-top: 1px solid #eee;">
+            
+            <div class="panel-title">
+                <span>API Anahtarı Ayarla</span>
+                <i class="fas fa-key text-gray-400"></i>
+            </div>
+            
+            <div class="input-group">
+                <label>Platform Seçin</label>
+                <select id="api-provider-select" onchange="updateTestModelOptions()">
+                    <option value="groq">Groq</option>
+                    <option value="gemini">Gemini</option>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label>Test Modeli</label>
+                <select id="test-model-select">
+                    <!-- JS ile dolacak -->
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label>API Key</label>
+                <input type="text" id="api-key-input" placeholder="sk-..." style="font-family: monospace;">
+            </div>
+            
+            <button class="btn-primary" style="background-color: #333;" onclick="setAPIKey()">
+                <i class="fas fa-check-circle"></i> Anahtarı Doğrula ve Kaydet
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- YOLO TAB -->
+<div id="tab-yolo" class="tab-content">
+    <div class="main-grid">
+        <div class="panel">
+            <div class="panel-title">
+                <span>Görüntü İşleme Modelleri</span>
+                <div style="font-size: 0.8em; font-weight: normal; color: var(--text-sub);">
+                    Toplam: <b id="yolo-total">0</b> | Aktif: <b id="yolo-active" style="color: var(--success-color);">0</b>
+                </div>
+            </div>
+            
+            <div class="yolo-grid" id="yolo-models-container">
+                <div style="text-align: center; color: #999; padding: 40px; grid-column: 1/-1;">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i><br><br>Modeller yükleniyor...
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="panel-title">
+                <span>Yeni Model Yükle</span>
+                <i class="fas fa-cloud-upload-alt text-gray-400"></i>
+            </div>
+            
+            <!-- Upload Area -->
+            <div class="upload-area" id="upload-area" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                <input type="file" id="model-file" accept=".pt" onchange="handleFileSelect()" style="display: none;">
+                <label for="model-file" style="cursor: pointer;">
+                    <div style="font-size: 3rem; color: #cbd5e1; margin-bottom: 15px;"><i class="fas fa-box-open"></i></div>
+                    <div style="font-weight: 600; color: #333; margin-bottom: 5px;">Dosya Seçin veya Sürükleyin</div>
+                    <div style="font-size: 0.85em; color: #999;">Sadece .pt uzantılı YOLO modelleri</div>
+                </label>
+            </div>
+            
+            <!-- Upload Form (Hidden initially) -->
+            <div id="upload-form" style="display: none; margin-top: 20px; animation: fadeIn 0.3s;">
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px; border-radius: 8px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-file-code text-green-600"></i>
+                    <input type="text" id="selected-filename" readonly style="background: transparent; border: none; width: 100%; color: #166534; font-weight: 600;">
+                </div>
+                
+                <div class="input-group">
+                    <label>Model Adı (İsteğe Bağlı)</label>
+                    <input type="text" id="upload-model-name" placeholder="Örn: Özel Nesne Tespiti">
+                </div>
+                
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-primary" onclick="uploadYOLOModel()">Yükle</button>
+                    <button class="btn-primary" style="background: #9ca3af;" onclick="cancelUpload()">İptal</button>
+                </div>
+            </div>
+            
+            <hr style="margin: 30px 0; border: 0; border-top: 1px solid #eee;">
+            
+            <div class="panel-title">
+                <span>Hazır Model İndir</span>
+                <i class="fas fa-download text-gray-400"></i>
+            </div>
+            
+            <div class="input-group">
+                <label>Model Türü</label>
+                <select id="yolo-model-select" onchange="handleModelSelect()">
+                    <option value="">-- Listeden Seçin --</option>
+                    <optgroup label="YOLOv8 (Detection)">
+                        <option value="yolov8n.pt">YOLOv8 Nano (En Hızlı)</option>
+                        <option value="yolov8s.pt">YOLOv8 Small (Dengeli)</option>
+                        <option value="yolov8m.pt">YOLOv8 Medium</option>
+                    </optgroup>
+                    <optgroup label="YOLOv8 (Segmentation)">
+                        <option value="yolov8n-seg.pt">YOLOv8 Nano Seg</option>
+                        <option value="yolov8s-seg.pt">YOLOv8 Small Seg</option>
+                    </optgroup>
+                    <optgroup label="Diğer">
+                        <option value="custom">Manuel URL / Dosya Yolu</option>
+                    </optgroup>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label>Model Dosya Adı</label>
+                <input type="text" id="yolo-model-file-input" placeholder="yolov8n.pt" disabled>
+            </div>
+            
+            <div class="input-group">
+                <label>Görünen İsim</label>
+                <input type="text" id="yolo-model-name-input" placeholder="YOLOv8 Nano">
+            </div>
+            
+            <button class="btn-primary" style="background-color: #0891b2;" onclick="addYOLOModelManual()">
+                <i class="fas fa-cloud-download-alt"></i> Ekle / İndir
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="edit-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">Model Düzenle</div>
+        
+        <div class="input-group">
+            <label>Yeni Model Adı</label>
+            <input type="text" id="edit-model-name">
+        </div>
+        
+        <div style="font-size: 0.85em; color: #666; margin-bottom: 20px; background: #f3f4f6; padding: 10px; border-radius: 6px;">
+            <i class="fas fa-file-code"></i> <span id="edit-model-file" style="font-family: monospace;"></span>
+        </div>
+        
+        <div class="modal-buttons">
+            <button class="btn-primary" onclick="saveModelName()">Değişiklikleri Kaydet</button>
+            <button class="btn-primary" style="background: #9ca3af;" onclick="closeEditModal()">İptal</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentTab = 'llm';
+let selectedFile = null;
+let editingModelFile = null;
+
+// Test model seçeneklerini güncelle - GÜNCEL MODELLER (Aralık 2024)
+function updateTestModelOptions() {
+    const provider = document.getElementById('api-provider-select').value;
+    const modelSelect = document.getElementById('test-model-select');
+    
+    if (provider === 'groq') {
+        modelSelect.innerHTML = `
+            <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile</option>
+            <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant</option>
+            <option value="qwen/qwen3-32b">Qwen3-32b</option>
+            <option value="meta-llama/llama-4-maverick-17b-128e-instruct">llama-4-maverick</option>
+            <option value="moonshotai/kimi-k2-instruct-0905">kimi-k2</option>
+            <option value="openai/gpt-oss-120b">gpt-oss-120b</option>
+            <option value="openai/gpt-oss-20b">gpt-oss-20b</option>
+
+        `;
+    } else if (provider === 'gemini') {
+        modelSelect.innerHTML = `
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+            <option value="gemini-2.5-flash-preview-09-2025">Gemini 2.5 Flash Preview</option>
+            <option value="gemini-3-pro-preview">Gemini 3 Pro</option>
+        `;
+    }
+}
+
+function switchTab(tab) {
+    currentTab = tab;
+    
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    
+    if (tab === 'llm') {
+        loadAPIKeysStatus();
+        loadLLMModels();
+    } else if (tab === 'yolo') {
+        loadYOLOModels();
+    }
+}
+
+// ============ LLM FUNCTIONS ============
+async function loadAPIKeysStatus() {
+    try {
+        const response = await fetch('/api/api-keys-status');
+        const data = await response.json();
+        
+        if (data.groq) {
+            document.getElementById('groq-status').textContent = 'BAĞLANDI';
+            document.getElementById('groq-status').className = 'status-badge connected';
+            document.getElementById('groq-key-display').textContent = data.groq_masked || '••••••••';
+        } else {
+            document.getElementById('groq-status').textContent = 'BAĞLI DEĞİL';
+            document.getElementById('groq-status').className = 'status-badge disconnected';
+            document.getElementById('groq-key-display').textContent = 'Ayarlanmadı';
+        }
+        
+        if (data.gemini) {
+            document.getElementById('gemini-status').textContent = 'BAĞLANDI';
+            document.getElementById('gemini-status').className = 'status-badge connected';
+            document.getElementById('gemini-key-display').textContent = data.gemini_masked || '••••••••';
+        } else {
+            document.getElementById('gemini-status').textContent = 'BAĞLI DEĞİL';
+            document.getElementById('gemini-status').className = 'status-badge disconnected';
+            document.getElementById('gemini-key-display').textContent = 'Ayarlanmadı';
+        }
+    } catch (error) {
+        console.error('API keys hatası:', error);
+    }
+}
+
+async function deleteAPIKey(provider) {
+    if (!confirm(`${provider.toUpperCase()} API key'ini silmek istediğinize emin misiniz?`)) return;
+    
+    try {
+        const response = await fetch(`/api/ai-key/delete/${provider}`, { method: 'POST' });
+        
+        if (response.ok) {
+            showStatus(`${provider.toUpperCase()} API key silindi`, 'success');
+            loadAPIKeysStatus();
+        } else {
+            showStatus('Silme başarısız', 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+async function loadLLMModels() {
+    try {
+        const response = await fetch('/api/ai-models');
+        const models = await response.json();
+        
+        const container = document.getElementById('llm-models-list');
+        document.getElementById('llm-count').textContent = models.length;
+        
+        if (models.length === 0) {
+            container.innerHTML = '<div style="text-align: center; color: #999; padding: 30px;">Henüz kayıtlı model yok.</div>';
+            return;
+        }
+        
+        container.innerHTML = models.map(model => `
+            <div class="model-list-item">
+                <div>
+                    <span class="model-badge badge-${model.provider}">${model.provider.toUpperCase()}</span>
+                    <div style="font-weight: 700; color: #333; margin-top: 5px; font-size: 1.05em;">${model.model_name}</div>
+                    <div style="font-size: 0.85em; color: #666; font-family: monospace; margin-top: 2px;">${model.model_id}</div>
+                </div>
+                <button class="btn-danger-ghost" onclick="deleteLLMModel(${model.id})"><i class="fas fa-trash"></i></button>
+            </div>
+        `).join('');
+    } catch (error) {
+        console.error('LLM model yükleme hatası:', error);
+    }
+}
+
+async function addLLMModel() {
+    const provider = document.getElementById('llm-provider-select').value;
+    const modelId = document.getElementById('llm-model-id-input').value.trim();
+    const modelName = document.getElementById('llm-model-name-input').value.trim();
+    
+    if (!modelId || !modelName) {
+        showStatus('Model ID ve adı gerekli', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/ai-model/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ provider, model_id: modelId, model_name: modelName })
+        });
+        
+        if (response.ok) {
+            showStatus(`Model eklendi: ${modelName}`, 'success');
+            document.getElementById('llm-model-id-input').value = '';
+            document.getElementById('llm-model-name-input').value = '';
+            loadLLMModels();
+        } else {
+            const data = await response.json();
+            showStatus('Hata: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+async function deleteLLMModel(modelId) {
+    if (!confirm('Bu modeli silmek istediğinize emin misiniz?')) return;
+    
+    try {
+        const response = await fetch(`/api/ai-model/delete/${modelId}`, { method: 'POST' });
+        
+        if (response.ok) {
+            showStatus('Model silindi', 'success');
+            loadLLMModels();
+        } else {
+            showStatus('Hata: Model silinemedi', 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+async function setAPIKey() {
+    const provider = document.getElementById('api-provider-select').value;
+    const apiKey = document.getElementById('api-key-input').value.trim();
+    const testModel = document.getElementById('test-model-select').value;
+    
+    if (!apiKey) {
+        showStatus('API key gerekli', 'error');
+        return;
+    }
+    
+    showStatus('API key test ediliyor...', 'info');
+    
+    try {
+        const response = await fetch('/api/ai-config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ provider, api_key: apiKey, model: testModel })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            showStatus(`${provider.toUpperCase()} API key başarıyla ayarlandı!`, 'success');
+            document.getElementById('api-key-input').value = '';
+            loadAPIKeysStatus();
+        } else {
+            showStatus('Hata: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+// ============ YOLO FUNCTIONS ============
+function handleModelSelect() {
+    const select = document.getElementById('yolo-model-select');
+    const fileInput = document.getElementById('yolo-model-file-input');
+    const nameInput = document.getElementById('yolo-model-name-input');
+    
+    if (select.value === 'custom') {
+        fileInput.disabled = false;
+        fileInput.value = '';
+        nameInput.value = '';
+    } else if (select.value) {
+        fileInput.disabled = true;
+        fileInput.value = select.value;
+        nameInput.value = select.options[select.selectedIndex].text;
+    } else {
+        fileInput.disabled = true;
+        fileInput.value = '';
+        nameInput.value = '';
+    }
+}
+
+async function addYOLOModelManual() {
+    const modelFile = document.getElementById('yolo-model-file-input').value.trim();
+    const modelName = document.getElementById('yolo-model-name-input').value.trim();
+    
+    if (!modelFile || !modelName) {
+        showStatus('Model dosyası ve adı gerekli', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/yolo-model/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model_file: modelFile, model_name: modelName })
+        });
+        
+        if (response.ok) {
+            showStatus(`Model eklendi: ${modelName}`, 'success');
+            document.getElementById('yolo-model-select').value = '';
+            document.getElementById('yolo-model-file-input').value = '';
+            document.getElementById('yolo-model-name-input').value = '';
+            setTimeout(loadYOLOModels, 500);
+        } else {
+            const data = await response.json();
+            showStatus('Hata: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+async function loadYOLOModels() {
+    try {
+        const response = await fetch('/api/yolo-models');
+        const data = await response.json();
+        
+        const container = document.getElementById('yolo-models-container');
+        const allModels = data.all_models || {};
+        const activeModels = data.active_models || [];
+        
+        document.getElementById('yolo-total').textContent = Object.keys(allModels).length;
+        document.getElementById('yolo-active').textContent = activeModels.length;
+        
+        if (Object.keys(allModels).length === 0) {
+            container.innerHTML = '<div style="text-align: center; color: #999; padding: 40px; grid-column: 1/-1;">Hiç YOLO modeli bulunamadı.</div>';
+            return;
+        }
+        
+        container.innerHTML = '';
+        Object.entries(allModels).forEach(([modelFile, modelData]) => {
+            const isActive = activeModels.includes(modelFile);
+            const isCustom = modelData.type === 'custom';
+            const size = modelData.size || '? MB';
+            
+            // Icon selection logic
+            let icon = 'fa-cube';
+            if (modelData.model_type?.includes('seg')) icon = 'fa-shapes';
+            else if (modelData.model_type?.includes('pose')) icon = 'fa-running';
+            
+            const card = document.createElement('div');
+            card.className = `model-card ${isActive ? 'active' : ''}`;
+            card.innerHTML = `
+                <div class="card-icon"><i class="fas ${icon}"></i></div>
+                <div class="card-title">${modelData.name}</div>
+                <div class="card-subtitle">${modelFile}</div>
+                
+                <div style="font-size: 0.8em; color: #666; margin-bottom: 15px; width: 100%; display: flex; justify-content: center; gap: 10px;">
+                    <span class="model-badge badge-yolo">${size}</span>
+                    <span class="model-badge" style="background: #f3f4f6;">${isCustom ? 'Custom' : 'Built-in'}</span>
+                </div>
+                
+                <div class="card-actions">
+                    ${!isActive ? `<button class="btn-card btn-load" onclick="loadYOLOModel('${modelFile}')"><i class="fas fa-play"></i> Yükle</button>` : ''}
+                    ${isActive ? `<button class="btn-card btn-unload" onclick="unloadYOLOModel('${modelFile}')"><i class="fas fa-stop"></i> Durdur</button>` : ''}
+                    
+                    ${isCustom ? `
+                        <button class="btn-card btn-edit" onclick="openEditModal('${modelFile}', '${modelData.name}')"><i class="fas fa-edit"></i></button>
+                        <button class="btn-card btn-delete" onclick="deleteYOLOModel('${modelFile}')"><i class="fas fa-trash"></i></button>
+                    ` : ''}
+                </div>
+            `;
+            container.appendChild(card);
+        });
+        
+    } catch (error) {
+        console.error('YOLO model yükleme hatası:', error);
+        showStatus('YOLO modelleri yüklenemedi', 'error');
+    }
+}
+
+function handleFileSelect() {
+    const fileInput = document.getElementById('model-file');
+    if (fileInput.files.length > 0) {
+        selectedFile = fileInput.files[0];
+        showUploadForm();
+    }
+}
+
+function showUploadForm() {
+    if (!selectedFile) return;
+    
+    document.getElementById('selected-filename').value = selectedFile.name;
+    document.getElementById('upload-model-name').value = selectedFile.name.replace('.pt', '');
+    document.getElementById('upload-area').style.display = 'none';
+    document.getElementById('upload-form').style.display = 'block';
+}
+
+function cancelUpload() {
+    selectedFile = null;
+    document.getElementById('model-file').value = '';
+    document.getElementById('upload-area').style.display = 'block';
+    document.getElementById('upload-form').style.display = 'none';
+}
+
+async function uploadYOLOModel() {
+    if (!selectedFile) {
+        showStatus('Dosya seçilmedi', 'error');
+        return;
+    }
+    
+    const modelName = document.getElementById('upload-model-name').value.trim();
+    
+    if (!modelName) {
+        showStatus('Model adı gerekli', 'error');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    formData.append('model_name', modelName);
+    
+    showStatus('Model yükleniyor...', 'info');
+    
+    try {
+        const response = await fetch('/api/yolo-model/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (response.ok) {
+            showStatus(`Model yüklendi: ${modelName}`, 'success');
+            cancelUpload();
+            setTimeout(loadYOLOModels, 500);
+        } else {
+            const data = await response.json();
+            showStatus('Hata: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+function openEditModal(modelFile, currentName) {
+    editingModelFile = modelFile;
+    document.getElementById('edit-model-file').textContent = modelFile;
+    document.getElementById('edit-model-name').value = currentName;
+    document.getElementById('edit-modal').classList.add('show');
+}
+
+function closeEditModal() {
+    editingModelFile = null;
+    document.getElementById('edit-modal').classList.remove('show');
+}
+
+async function saveModelName() {
+    if (!editingModelFile) return;
+    
+    const newName = document.getElementById('edit-model-name').value.trim();
+    
+    if (!newName) {
+        showStatus('Model adı gerekli', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/yolo-model/rename', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model_file: editingModelFile, new_name: newName })
+        });
+        
+        if (response.ok) {
+            showStatus(`Model adı güncellendi: ${newName}`, 'success');
+            closeEditModal();
+            setTimeout(loadYOLOModels, 500);
+        } else {
+            const data = await response.json();
+            showStatus('Hata: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+async function loadYOLOModel(modelFile) {
+    try {
+        const response = await fetch('/api/yolo-model/load', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: modelFile })
+        });
+        
+        if (response.ok) {
+            showStatus(`Model aktif: ${modelFile}`, 'success');
+            setTimeout(loadYOLOModels, 500);
+        } else {
+            const data = await response.json();
+            showStatus('Hata: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+async function unloadYOLOModel(modelFile) {
+    try {
+        const response = await fetch(`/api/yolo-model/unload/${modelFile}`, { method: 'POST' });
+        
+        if (response.ok) {
+            showStatus(`Model kaldırıldı: ${modelFile}`, 'success');
+            setTimeout(loadYOLOModels, 500);
+        } else {
+            showStatus('Hata', 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+async function deleteYOLOModel(modelFile) {
+    if (!confirm(`${modelFile} dosyasını kalıcı olarak silmek istediğinize emin misiniz?`)) return;
+    
+    try {
+        const response = await fetch(`/api/yolo-model/delete/${modelFile}`, { method: 'POST' });
+        
+        if (response.ok) {
+            showStatus(`Model silindi: ${modelFile}`, 'success');
+            setTimeout(loadYOLOModels, 500);
+        } else {
+            const data = await response.json();
+            showStatus('Hata: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showStatus('Hata: ' + error.message, 'error');
+    }
+}
+
+function handleDragOver(e) {
+    e.preventDefault();
+    document.getElementById('upload-area').classList.add('dragover');
+}
+
+function handleDragLeave(e) {
+    document.getElementById('upload-area').classList.remove('dragover');
+}
+
+function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('upload-area').classList.remove('dragover');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        const fileInput = document.getElementById('model-file');
+        fileInput.files = files;
+        handleFileSelect();
+    }
+}
+
+// Başlangıç
+if (currentTab === 'llm') {
+    loadAPIKeysStatus();
+    loadLLMModels();
+}
+updateTestModelOptions();
+
+</script>
+{% endblock %}

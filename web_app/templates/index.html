@@ -1,0 +1,1343 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Camera Control{% endblock %}
+
+{% block extra_css %}
+<style>
+    .full-height-wrapper {
+        display: flex;
+        gap: 20px;
+        height: 100%;
+        min-height: calc(100vh - var(--nav-height) - 40px);
+    }
+
+    /* Left Panel - Control & Status */
+    .control-panel {
+        flex: 0 0 450px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        max-height: calc(100vh - var(--nav-height) - 40px);
+        overflow-y: auto;
+    }
+
+    /* Right Panel - Detection Feed & Test */
+    .detection-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    /* Cards */
+    .card {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        border: 1px solid #e9ecef;
+    }
+
+    .card-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .card-title i {
+        color: var(--primary-color);
+        font-size: 1.2rem;
+    }
+
+    /* Status Display */
+    .status-display {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        text-align: center;
+    }
+
+    .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 15px;
+    }
+
+    .status-indicator.ready {
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+
+    .status-indicator.active {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+
+    .status-indicator.stopped {
+        background: #ffebee;
+        color: #c62828;
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .stat-box {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+        border: 1px solid #e0e0e0;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        line-height: 1;
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: #666;
+        text-transform: uppercase;
+        margin-top: 5px;
+        letter-spacing: 0.5px;
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .action-buttons button {
+        flex: 1;
+        padding: 14px;
+        border-radius: 8px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .btn-start {
+        background: #10b981;
+        color: white;
+    }
+
+    .btn-start:hover:not(:disabled) {
+        background: #059669;
+    }
+
+    .btn-stop {
+        background: #ef4444;
+        color: white;
+    }
+
+    .btn-stop:hover:not(:disabled) {
+        background: #dc2626;
+    }
+
+    /* Model Selection */
+    .model-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .model-item {
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 2px solid transparent;
+    }
+
+    .model-item:hover {
+        background: #e9ecef;
+    }
+
+    .model-item.selected {
+        background: #fff0f0;
+        border-color: var(--primary-color);
+    }
+
+    .model-checkbox {
+        width: 20px;
+        height: 20px;
+        border: 2px solid #ccc;
+        border-radius: 4px;
+        margin-right: 12px;
+        position: relative;
+        transition: all 0.2s;
+        flex-shrink: 0;
+    }
+
+    .model-item.selected .model-checkbox {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+
+    .model-item.selected .model-checkbox::after {
+        content: '✓';
+        position: absolute;
+        color: white;
+        font-size: 14px;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+
+    .model-info {
+        flex: 1;
+    }
+
+    .model-info h4 {
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin: 0 0 3px 0;
+        color: #333;
+    }
+
+    .model-info p {
+        font-size: 0.75rem;
+        color: #666;
+        margin: 0;
+    }
+
+    .model-badge {
+        font-size: 0.7rem;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-weight: 600;
+        margin-left: 8px;
+    }
+
+    .badge-detection { background: #dbeafe; color: #1e40af; }
+    .badge-classification { background: #fef3c7; color: #92400e; }
+    .badge-segmentation { background: #d1fae5; color: #065f46; }
+    .badge-pose { background: #fce7f3; color: #9f1239; }
+
+    /* Camera Source Selection */
+    .source-selector {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+
+    .source-option {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 2px solid transparent;
+    }
+
+    .source-option:hover {
+        background: #e9ecef;
+    }
+
+    .source-option.selected {
+        background: #fff0f0;
+        border-color: var(--primary-color);
+    }
+
+    .source-radio {
+        width: 18px;
+        height: 18px;
+        border: 2px solid #ccc;
+        border-radius: 50%;
+        margin-right: 10px;
+        position: relative;
+        transition: all 0.2s;
+    }
+
+    .source-option.selected .source-radio {
+        border-color: var(--primary-color);
+    }
+
+    .source-option.selected .source-radio::after {
+        content: '';
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: var(--primary-color);
+        border-radius: 50%;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+
+    .source-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #333;
+    }
+
+    .source-label i {
+        font-size: 1.1rem;
+        color: var(--primary-color);
+    }
+
+    /* Settings Form */
+    .settings-form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #555;
+        margin-bottom: 6px;
+    }
+
+    .form-group input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 0.9rem;
+    }
+
+    .form-group input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+    }
+
+    .form-hint {
+        font-size: 0.75rem;
+        color: #999;
+        margin-top: 4px;
+    }
+
+    .form-group.hidden {
+        display: none;
+    }
+
+    .btn-save {
+        background: #6b7280;
+        color: white;
+        padding: 12px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .btn-save:hover {
+        background: #4b5563;
+    }
+
+    /* Model Upload */
+    .upload-area {
+        border: 2px dashed #ddd;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-bottom: 15px;
+    }
+
+    .upload-area:hover {
+        border-color: var(--primary-color);
+        background: #f8f9fa;
+    }
+
+    .upload-area i {
+        font-size: 2rem;
+        color: var(--primary-color);
+        margin-bottom: 10px;
+    }
+
+    .upload-area p {
+        margin: 5px 0;
+        font-size: 0.9rem;
+        color: #666;
+    }
+
+    .upload-area input[type="file"] {
+        display: none;
+    }
+
+    /* Test Image Section */
+    .test-image-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        height: 100%;
+    }
+
+    .test-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .image-preview {
+        width: 100%;
+        height: 200px;
+        border: 2px dashed #ddd;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: #f8f9fa;
+        position: relative;
+    }
+
+    .image-preview .preview-body {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .image-preview .clear-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid #ddd;
+        background: #fff;
+        color: #555;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        z-index: 2;
+    }
+
+    .image-preview.has-image .clear-btn {
+        display: flex;
+    }
+
+    .image-preview img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    .image-preview .placeholder {
+        text-align: center;
+        color: #999;
+    }
+
+    .image-preview .placeholder i {
+        font-size: 3rem;
+        margin-bottom: 10px;
+        opacity: 0.3;
+    }
+
+    .test-result {
+        background: white;
+        border-radius: 8px;
+        padding: 15px;
+        border: 1px solid #e9ecef;
+    }
+
+    .test-result-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .close-result-btn {
+        border: 1px solid #ddd;
+        background: #fff;
+        color: #555;
+        padding: 6px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.85em;
+    }
+
+    .close-result-btn:hover {
+        background: #f3f4f6;
+    }
+
+    .result-image {
+        width: 100%;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+
+    .result-image img {
+        width: 100%;
+        border-radius: 8px;
+    }
+
+    .result-data {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        font-size: 0.85rem;
+    }
+
+    .result-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        background: white;
+        border-radius: 6px;
+        margin-bottom: 8px;
+    }
+
+    .result-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .result-class {
+        font-weight: 600;
+        color: #333;
+    }
+
+    .result-confidence {
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 0.85rem;
+    }
+
+    .conf-high { background: #d1fae5; color: #065f46; }
+    .conf-med { background: #fef3c7; color: #92400e; }
+    .conf-low { background: #fee2e2; color: #991b1b; }
+
+    .btn-test {
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        color: white;
+        padding: 14px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .btn-test:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-test:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    /* Detection Feed */
+    .detection-feed {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        border: 1px solid #e9ecef;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        max-height: 500px;
+    }
+
+    .detection-log {
+        flex: 1;
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 20px;
+        overflow-y: auto;
+    }
+
+    .log-item {
+        background: white;
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-left: 3px solid var(--primary-color);
+    }
+
+    .log-object {
+        font-weight: 600;
+        color: #333;
+        font-size: 0.95rem;
+    }
+
+    .log-time {
+        font-size: 0.75rem;
+        color: #999;
+        margin-top: 3px;
+    }
+
+    .log-confidence {
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 4px 12px;
+        border-radius: 12px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #999;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        opacity: 0.3;
+    }
+
+    .log-actions {
+        margin-bottom: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .btn-clear {
+        background: #f3f4f6;
+        color: #666;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+    }
+
+    .btn-clear:hover {
+        background: #e5e7eb;
+    }
+
+    /* Loading Spinner */
+    .loading-spinner {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255,255,255,0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+{% endblock %}
+
+{% block container_class %}full-height-wrapper{% endblock %}
+
+{% block content %}
+<!-- Left Panel -->
+<div class="control-panel">
+    <!-- Status Card -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fas fa-circle-info"></i>
+            Sistem Durumu
+        </div>
+        <div class="status-display">
+            <div class="status-indicator ready" id="status-badge">
+                <span class="status-dot"></span>
+                <span id="status-text">Hazır</span>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-value" id="stream-fps">0</div>
+                    <div class="stat-label">Stream FPS</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="detection-fps">0</div>
+                    <div class="stat-label">Detection FPS</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="object-count">0</div>
+                    <div class="stat-label">Tespit Edilen</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="model-count">0</div>
+                    <div class="stat-label">Aktif Model</div>
+                </div>
+            </div>
+        </div>
+        <div class="action-buttons">
+            <button class="btn-start" id="btn-start" onclick="startCamera()">
+                <i class="fas fa-play"></i> Başlat
+            </button>
+            <button class="btn-stop" id="btn-stop" onclick="stopCamera()" disabled>
+                <i class="fas fa-stop"></i> Durdur
+            </button>
+        </div>
+        <p class="form-hint" style="margin-top: 12px;">
+            Kamera görüntüsü web'de render edilmez. OpenCV penceresi ayrı açılır, web panelinde yalnızca tespit sonuçları gösterilir.
+        </p>
+    </div>
+
+    <!-- Model Selection -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fas fa-robot"></i>
+            Model Seçimi
+        </div>
+        <div class="model-list" id="model-list"></div>
+        
+        <!-- Model Upload -->
+        <div class="upload-area" onclick="document.getElementById('model-file-input').click()">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <p><strong>Model Yükle</strong></p>
+            <p class="form-hint">Sürükle & bırak veya tıkla (.pt dosyası)</p>
+            <input type="file" id="model-file-input" accept=".pt" onchange="uploadModel(this)">
+        </div>
+    </div>
+
+    <!-- Camera Settings -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fas fa-cog"></i>
+            Kamera Ayarları
+        </div>
+        <div class="settings-form">
+            <!-- Source Selection -->
+            <div class="source-selector">
+                <div class="source-option selected" id="source-local" onclick="selectSource('local')">
+                    <div class="source-radio"></div>
+                    <div class="source-label">
+                        <i class="fas fa-desktop"></i>
+                        Lokal
+                    </div>
+                </div>
+                <div class="source-option" id="source-rtsp" onclick="selectSource('rtsp')">
+                    <div class="source-radio"></div>
+                    <div class="source-label">
+                        <i class="fas fa-video"></i>
+                        RTSP
+                    </div>
+                </div>
+            </div>
+
+            <!-- Local Camera ID -->
+            <div class="form-group" id="local-group">
+                <label>Kamera ID</label>
+                <input type="number" id="camera-id" value="0" min="0" max="10">
+                <div class="form-hint">0 = Dahili Webcam, 1 = USB Kamera</div>
+            </div>
+
+            <!-- RTSP URL -->
+            <div class="form-group hidden" id="rtsp-group">
+                <label>RTSP URL</label>
+                <input type="text" id="rtsp-url" placeholder="rtsp://username:password@ip:port/stream">
+                <div class="form-hint">Örnek: rtsp://admin:12345@192.168.1.100:554/stream1</div>
+            </div>
+
+            <button class="btn-save" onclick="saveSource()">
+                <i class="fas fa-save"></i> Kaydet ve Uygula
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Right Panel -->
+<div class="detection-panel">
+    <!-- Test Image Section -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fas fa-image"></i>
+            Tek Fotoğraf Test
+        </div>
+        <div class="test-image-section">
+            <div class="test-controls">
+                <div class="image-preview" id="test-image-preview" onclick="document.getElementById('test-image-input').click()">
+                    <button type="button" class="clear-btn" onclick="clearTestImage(event)"><i class="fas fa-times"></i></button>
+                    <div class="preview-body" id="test-image-inner">
+                        <div class="placeholder">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Fotoğraf yükle</p>
+                        </div>
+                    </div>
+                    <input type="file" id="test-image-input" accept="image/*" onchange="previewTestImage(this)" style="display:none;">
+                </div>
+                
+                <div class="form-group">
+                    <label>Model Seçin</label>
+                    <select id="test-model-select" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem;">
+                        <option value="">-- Model Seçin --</option>
+                    </select>
+                </div>
+
+                <button class="btn-test" id="btn-test" onclick="testImage()" disabled>
+                    <i class="fas fa-flask"></i> Test Et
+                </button>
+            </div>
+
+            <div class="test-result" id="test-result" style="display:none;">
+                <div class="test-result-header">
+                    <div style="font-weight: 700; color: #333;">Test Sonucu</div>
+                    <button type="button" class="close-result-btn" onclick="hideTestResult()">
+                        <i class="fas fa-times"></i> Kapat
+                    </button>
+                </div>
+                <div class="result-image" id="result-image-container"></div>
+                <div class="result-data" id="result-data"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detection Feed -->
+    <div class="detection-feed">
+        <div class="log-actions">
+            <div class="card-title" style="margin: 0;">
+                <i class="fas fa-stream"></i>
+                Canlı Tespit Akışı
+            </div>
+            <button class="btn-clear" onclick="clearLog()">
+                <i class="fas fa-eraser"></i> Temizle
+            </button>
+        </div>
+        <div class="detection-log" id="detection-log">
+            <div class="empty-state">
+                <i class="fas fa-video"></i>
+                <p>Kamera başlatıldığında<br>tespit edilen nesneler burada görünecek</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let statusInterval = null;
+let selectedModels = [];
+let cameraActive = false;
+let currentSource = 'local';
+let testImageFile = null;
+
+// Initialize
+async function init() {
+    await loadModels();
+    startStatusPolling();
+}
+
+// Load available models
+async function loadModels() {
+    try {
+        const res = await fetch('/api/yolo-models');
+        const data = await res.json();
+        const allModels = data.all_models || {};
+        const activeModels = data.active_models || [];
+        
+        const container = document.getElementById('model-list');
+        const testSelect = document.getElementById('test-model-select');
+        container.innerHTML = '';
+        testSelect.innerHTML = '<option value="">-- Model Seçin --</option>';
+        
+        // Live stream için classification modellerini hariç tut
+        selectedModels = activeModels.filter(m => {
+            const mt = (allModels[m] && allModels[m].model_type) ? allModels[m].model_type : 'detection';
+            return mt !== 'classification';
+        });
+        
+        for (const [key, info] of Object.entries(allModels)) {
+            const isSelected = activeModels.includes(key);
+            
+            const modelType = info.model_type || 'detection';
+            const badgeClass = `badge-${modelType}`;
+
+            // Stream modelleri (classification hariç)
+            if (modelType !== 'classification') {
+                const item = document.createElement('div');
+                item.className = `model-item ${selectedModels.includes(key) ? 'selected' : ''}`;
+                item.onclick = () => toggleModel(key, item);
+                
+                item.innerHTML = `
+                    <div class="model-checkbox"></div>
+                    <div class="model-info">
+                        <h4>${info.name} <span class="model-badge ${badgeClass}">${modelType}</span></h4>
+                        <p>${info.speed} • ${info.size}</p>
+                    </div>
+                `;
+                container.appendChild(item);
+            }
+            
+            // Test select
+            const option = document.createElement('option');
+            option.value = key;
+            option.textContent = `${info.name} (${modelType})`;
+            testSelect.appendChild(option);
+        }
+    } catch (e) {
+        console.error('Model yükleme hatası:', e);
+    }
+}
+
+function toggleModel(key, el) {
+    if (selectedModels.includes(key)) {
+        selectedModels = selectedModels.filter(m => m !== key);
+        el.classList.remove('selected');
+    } else {
+        selectedModels.push(key);
+        el.classList.add('selected');
+    }
+}
+
+// Camera source selection
+function selectSource(type) {
+    currentSource = type;
+    
+    document.getElementById('source-local').classList.remove('selected');
+    document.getElementById('source-rtsp').classList.remove('selected');
+    document.getElementById(`source-${type}`).classList.add('selected');
+    
+    if (type === 'local') {
+        document.getElementById('local-group').classList.remove('hidden');
+        document.getElementById('rtsp-group').classList.add('hidden');
+    } else {
+        document.getElementById('local-group').classList.add('hidden');
+        document.getElementById('rtsp-group').classList.remove('hidden');
+    }
+}
+
+// Save camera source
+async function saveSource() {
+    try {
+        let source;
+        if (currentSource === 'local') {
+            source = document.getElementById('camera-id').value;
+        } else {
+            source = document.getElementById('rtsp-url').value;
+            if (!source.startsWith('rtsp://')) {
+                showStatus('⚠️ RTSP URL "rtsp://" ile başlamalı!', 'error');
+                return;
+            }
+        }
+        
+        const res = await fetch('/api/camera/set-source', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ source })
+        });
+        
+        if (res.ok) {
+            showStatus('✓ Kamera kaynağı kaydedildi', 'success');
+        } else {
+            showStatus('✗ Kaydetme hatası', 'error');
+        }
+    } catch (e) {
+        showStatus('✗ Bağlantı hatası', 'error');
+    }
+}
+
+// Start camera
+async function startCamera() {
+    if (selectedModels.length === 0) {
+        showStatus('⚠️ Lütfen en az bir model seçin!', 'error');
+        return;
+    }
+    
+    try {
+        showStatus('🚀 Kamera başlatılıyor...', 'info');
+
+        // Kaynak seçimini backend'e kaydet (webcam index veya rtsp url)
+        let source;
+        if (currentSource === 'local') {
+            source = parseInt(document.getElementById('camera-id').value, 10);
+            if (Number.isNaN(source) || source < 0) {
+                showStatus('⚠️ Kamera ID 0 veya pozitif olmalı', 'error');
+                return;
+            }
+        } else {
+            source = (document.getElementById('rtsp-url').value || '').trim();
+            if (!source.startsWith('rtsp://')) {
+                showStatus('⚠️ RTSP URL "rtsp://" ile başlamalı!', 'error');
+                return;
+            }
+        }
+
+        const saveRes = await fetch('/api/camera/set-source', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ source })
+        });
+        if (!saveRes.ok) throw new Error('Kamera kaynağı kaydedilemedi');
+
+        // Ultra-fast worker start
+        const startRes = await fetch('/api/camera-fast/control', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                command: 'start',
+                models: selectedModels,
+                config: {
+                    video_source: source
+                }
+            })
+        });
+        const startData = await startRes.json();
+        if (!startRes.ok || startData.status !== 'success') {
+            throw new Error(startData.message || 'Başlatma başarısız');
+        }
+
+        showStatus('✓ Kamera başlatıldı - OpenCV penceresini kontrol edin', 'success');
+    } catch (e) {
+        console.error(e);
+        showStatus('✗ Başlatma hatası: ' + e.message, 'error');
+    }
+}
+
+// Stop camera
+async function stopCamera() {
+    try {
+        await fetch('/api/camera-fast/control', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ command: 'stop' })
+        });
+        showStatus('✓ Kamera durduruldu', 'info');
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+// Status polling
+function startStatusPolling() {
+    if (statusInterval) clearInterval(statusInterval);
+    statusInterval = setInterval(updateStatus, 1000);
+}
+
+async function updateStatus() {
+    try {
+        const res = await fetch('/api/camera-fast/status');
+        const data = await res.json();
+        
+        cameraActive = !!(data.process_running || data.is_running);
+        
+        // Update UI
+        document.getElementById('btn-start').disabled = cameraActive;
+        document.getElementById('btn-stop').disabled = !cameraActive;
+        
+        const badge = document.getElementById('status-badge');
+        const statusText = document.getElementById('status-text');
+        
+        if (cameraActive) {
+            badge.className = 'status-indicator active';
+            statusText.textContent = 'Çalışıyor';
+        } else {
+            badge.className = 'status-indicator ready';
+            statusText.textContent = 'Hazır';
+        }
+        
+        // Update stats (worker)
+        document.getElementById('stream-fps').textContent = data.fps || 0;
+        document.getElementById('detection-fps').textContent = data.detection_fps || 0;
+        document.getElementById('object-count').textContent = data.detection_count || 0;
+        document.getElementById('model-count').textContent = data.active_models ? data.active_models.length : 0;
+
+        updateDetectionFeed(data.detections || {});
+        
+    } catch (e) {
+        // Silent fail
+    }
+}
+
+function updateDetectionFeed(detectionsByModel) {
+    const log = document.getElementById('detection-log');
+    if (!log) return;
+
+    if (!cameraActive) {
+        log.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-video"></i>
+                <p>Kamera kapalı</p>
+            </div>
+        `;
+        return;
+    }
+
+    const entries = Object.entries(detectionsByModel || {}).filter(([, arr]) => Array.isArray(arr) && arr.length);
+    if (!entries.length) {
+        log.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-search"></i>
+                <p>Nesne aranıyor...</p>
+            </div>
+        `;
+        return;
+    }
+
+    let html = '';
+    for (const [model, objects] of entries) {
+        html += `
+            <div class="detection-group" style="padding:12px; border-bottom:1px solid #eee;">
+                <div style="font-weight:700; color:#8b0000; margin-bottom:8px;">${model}</div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    ${objects.map(o => `<span style="background:#f3f4f6; border:1px solid #e5e7eb; padding:6px 10px; border-radius:999px; font-size:0.9em;">${o}</span>`).join('')}
+                </div>
+            </div>
+        `;
+    }
+    log.innerHTML = html;
+}
+
+// Model upload
+async function uploadModel(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+        showStatus('📤 Model yükleniyor...', 'info');
+        const res = await fetch('/api/yolo-model/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (res.ok) {
+            const data = await res.json();
+            showStatus(`✓ Model yüklendi: ${data.model_name}`, 'success');
+            await loadModels();
+        } else {
+            const error = await res.json();
+            showStatus(`✗ Yükleme hatası: ${error.error}`, 'error');
+        }
+    } catch (e) {
+        showStatus('✗ Bağlantı hatası', 'error');
+    }
+    
+    input.value = '';
+}
+
+// Test image preview
+function previewTestImage(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    testImageFile = file;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const preview = document.getElementById('test-image-preview');
+        const inner = document.getElementById('test-image-inner');
+        inner.innerHTML = `<img src="${e.target.result}" alt="Test image">`;
+        preview.classList.add('has-image');
+    };
+    reader.readAsDataURL(file);
+    
+    // Enable test button if model selected
+    const modelSelect = document.getElementById('test-model-select');
+    document.getElementById('btn-test').disabled = !modelSelect.value;
+}
+
+function clearTestImage(event) {
+    if (event) event.stopPropagation();
+    testImageFile = null;
+    const input = document.getElementById('test-image-input');
+    input.value = '';
+    const preview = document.getElementById('test-image-preview');
+    const inner = document.getElementById('test-image-inner');
+    inner.innerHTML = `
+        <div class="placeholder">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <p>Fotoğraf yükle</p>
+        </div>
+    `;
+    preview.classList.remove('has-image');
+    document.getElementById('btn-test').disabled = true;
+    const resultBox = document.getElementById('test-result');
+    if (resultBox) resultBox.style.display = 'none';
+}
+
+function hideTestResult() {
+    const resultBox = document.getElementById('test-result');
+    if (resultBox) resultBox.style.display = 'none';
+}
+
+// Enable test button when model selected
+document.addEventListener('DOMContentLoaded', () => {
+    const modelSelect = document.getElementById('test-model-select');
+    if (modelSelect) {
+        modelSelect.addEventListener('change', () => {
+            document.getElementById('btn-test').disabled = !modelSelect.value || !testImageFile;
+        });
+    }
+});
+
+// Test image
+async function testImage() {
+    const modelSelect = document.getElementById('test-model-select');
+    const model = modelSelect.value;
+    
+    if (!model || !testImageFile) {
+        showStatus('⚠️ Model ve fotoğraf seçin!', 'error');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('image', testImageFile);
+    formData.append('model', model);
+    
+    const btnTest = document.getElementById('btn-test');
+    btnTest.disabled = true;
+    btnTest.innerHTML = '<span class="loading-spinner"></span> Test ediliyor...';
+    
+    try {
+        const res = await fetch('/api/test-image', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (!res.ok) throw new Error('Test hatası');
+        
+        const data = await res.json();
+        displayTestResult(data);
+        showStatus('✓ Test tamamlandı', 'success');
+        
+    } catch (e) {
+        showStatus('✗ Test hatası: ' + e.message, 'error');
+    } finally {
+        btnTest.disabled = false;
+        btnTest.innerHTML = '<i class="fas fa-flask"></i> Test Et';
+    }
+}
+
+// Display test result
+function displayTestResult(data) {
+    const resultContainer = document.getElementById('test-result');
+    const imageContainer = document.getElementById('result-image-container');
+    const dataContainer = document.getElementById('result-data');
+    
+    resultContainer.style.display = 'block';
+    
+    // Result image
+    imageContainer.innerHTML = `<img src="${data.result_image}" alt="Result">`;
+    
+    // Result data based on model type
+    let html = `<h4 style="margin: 0 0 15px 0; color: #333;">Sonuçlar (${data.model_type})</h4>`;
+    
+    if (data.model_type === 'classification') {
+        if (data.classifications && data.classifications.length > 0) {
+            data.classifications.forEach(cls => {
+                const conf = Math.round(cls.confidence * 100);
+                let confClass = 'conf-low';
+                if (conf > 80) confClass = 'conf-high';
+                else if (conf > 50) confClass = 'conf-med';
+                
+                html += `
+                    <div class="result-item">
+                        <span class="result-class">${cls.class}</span>
+                        <span class="result-confidence ${confClass}">%${conf}</span>
+                    </div>
+                `;
+            });
+        } else {
+            html += '<p style="color: #999;">Sınıflandırma sonucu bulunamadı</p>';
+        }
+    } else if (data.model_type === 'detection' || data.model_type === 'segmentation') {
+        if (data.detections && data.detections.length > 0) {
+            html += `<p style="margin-bottom: 10px; color: #666;"><strong>${data.detections.length}</strong> nesne tespit edildi</p>`;
+            data.detections.forEach(det => {
+                const conf = Math.round(det.confidence * 100);
+                let confClass = 'conf-low';
+                if (conf > 80) confClass = 'conf-high';
+                else if (conf > 50) confClass = 'conf-med';
+                
+                html += `
+                    <div class="result-item">
+                        <span class="result-class">${det.class}</span>
+                        <span class="result-confidence ${confClass}">%${conf}</span>
+                    </div>
+                `;
+            });
+        } else {
+            html += '<p style="color: #999;">Nesne tespit edilemedi</p>';
+        }
+    } else if (data.model_type === 'pose') {
+        if (data.poses && data.poses.length > 0) {
+            html += `<p style="color: #666;"><strong>${data.poses.length}</strong> pose tespit edildi</p>`;
+        } else {
+            html += '<p style="color: #999;">Pose tespit edilemedi</p>';
+        }
+    }
+    
+    dataContainer.innerHTML = html;
+}
+
+// Clear detection log
+function clearLog() {
+    document.getElementById('detection-log').innerHTML = `
+        <div class="empty-state">
+            <i class="fas fa-check-circle"></i>
+            <p>Günlük temizlendi</p>
+        </div>
+    `;
+}
+
+// Initialize on load
+init();
+</script>
+{% endblock %}

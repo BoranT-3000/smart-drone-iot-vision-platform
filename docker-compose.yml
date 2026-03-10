@@ -1,0 +1,100 @@
+services:
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: drone-mqtt
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - mqtt_data:/mosquitto/data
+      - mqtt_log:/mosquitto/log
+
+  web_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web_app
+    container_name: drone-web-app
+    restart: unless-stopped
+    depends_on:
+      - mqtt
+    environment:
+      MQTT_BROKER: mqtt
+      SMART_DASHBOARD_DB_PATH: /data/web_app/smart_dashboard.db
+    ports:
+      - "5000:5000"
+    volumes:
+      - web_app_data:/data/web_app
+      - web_app_state:/app/web_app/state
+      - web_app_uploads:/app/web_app/uploads
+      - web_app_faiss:/app/web_app/faiss_db
+      - web_app_session:/app/web_app/flask_session
+      - ./models:/app/models:ro
+    command: ["web_app"]
+
+  simple_terminal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: simple_terminal
+    container_name: drone-simple-terminal
+    restart: unless-stopped
+    depends_on:
+      - mqtt
+    environment:
+      MQTT_BROKER: mqtt
+    stdin_open: true
+    tty: true
+    profiles: ["simple_terminal"]
+    volumes:
+      - simple_terminal_config:/app/simple_terminal/config
+      - simple_terminal_data:/app/simple_terminal/data
+      - simple_terminal_db:/app/simple_terminal/database
+      - simple_terminal_logs:/app/simple_terminal/logs
+      - simple_terminal_exports:/app/simple_terminal/exports
+      - ./models:/app/models:ro
+    command: ["simple_terminal"]
+
+  termus_maxiumus:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: termus_maxiumus
+    container_name: drone-termus-maxiumus
+    restart: unless-stopped
+    depends_on:
+      - mqtt
+    environment:
+      MQTT_BROKER: mqtt
+    stdin_open: true
+    tty: true
+    profiles: ["termus_maxiumus"]
+    volumes:
+      - termus_config:/app/termus_maxiumus/config
+      - termus_data:/app/termus_maxiumus/data
+      - termus_db:/app/termus_maxiumus/database
+      - termus_logs:/app/termus_maxiumus/logs
+      - termus_charts:/app/termus_maxiumus/charts
+      - termus_models:/app/termus_maxiumus/models
+      - ./models:/app/models:ro
+    command: ["termus_maxiumus"]
+
+volumes:
+  mqtt_data:
+  mqtt_log:
+  web_app_data:
+  web_app_state:
+  web_app_uploads:
+  web_app_faiss:
+  web_app_session:
+  simple_terminal_config:
+  simple_terminal_data:
+  simple_terminal_db:
+  simple_terminal_logs:
+  simple_terminal_exports:
+  termus_config:
+  termus_data:
+  termus_db:
+  termus_logs:
+  termus_charts:
+  termus_models:
